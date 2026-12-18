@@ -1,0 +1,1488 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Caderno Negro — o jogo de cartas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=UnifrakturMaguntia&family=Reenie+Beanie&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--red:#c8142a;--red2:#ff3048;--ink:#0b0a0e;--paper:#ece4d0;--gold:#d9b25a;--blue:#5aa0ff}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#050407;color:#e9e5f0;font-family:'Rajdhani',sans-serif;user-select:none}
+#rain{position:fixed;inset:0;z-index:0}
+#bgart{position:fixed;inset:0;z-index:0;background:
+  radial-gradient(ellipse 60% 45% at 50% 42%,rgba(120,10,25,.22),transparent 70%),
+  radial-gradient(ellipse at 50% 120%,rgba(70,40,120,.25),transparent 60%),
+  linear-gradient(180deg,#0b0a12,#050407)}
+#vignette{position:fixed;inset:0;z-index:1;pointer-events:none;box-shadow:inset 0 0 220px 60px #000}
+#stage{position:fixed;left:50%;top:50%;width:1440px;height:860px;transform-origin:center center;z-index:2}
+
+/* ---------- TOP ---------- */
+#top{position:absolute;left:20px;right:20px;top:16px;height:150px;display:flex;gap:18px}
+.panel{background:linear-gradient(180deg,rgba(18,14,24,.92),rgba(10,8,14,.88));border:1px solid rgba(255,255,255,.08);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+#detPanel{width:420px;display:flex;gap:14px;padding:12px;position:relative;transition:box-shadow .2s}
+#detPanel.targetable{cursor:pointer;box-shadow:0 0 0 2px var(--red2),0 0 40px rgba(255,40,60,.6);animation:pulseT 1s infinite alternate}
+#detPortrait{width:96px;height:120px;border-radius:6px;overflow:hidden;border:1px solid #333;flex:none}
+#detInfo{flex:1;display:flex;flex-direction:column;min-width:0}
+#detInfo .alias{font-family:'Cinzel';font-weight:900;letter-spacing:6px;font-size:22px;color:#cfd8ff}
+#detInfo .real{font-family:'Reenie Beanie';font-size:26px;color:#ffd77a;height:28px;letter-spacing:3px}
+#detInfo .frags{display:flex;gap:6px;margin-top:2px}
+.frag{width:26px;height:26px;border-radius:50%;border:1px dashed #555;display:flex;align-items:center;justify-content:center;font-size:14px;color:#555}
+.frag.on{border:1px solid var(--gold);color:var(--gold);box-shadow:0 0 10px rgba(217,178,90,.6)}
+#detInfo .small{font-size:13px;color:#8d87a0;margin-top:4px}
+#intent{flex:1;padding:12px 16px;display:flex;gap:14px;align-items:center;position:relative;overflow:hidden}
+#intent .ico{width:70px;height:70px;flex:none;border-radius:50%;background:radial-gradient(circle,#2a3350,#0d1020);border:2px solid #5a6fae;display:flex;align-items:center;justify-content:center;font-size:34px}
+#intent .lbl{font-size:12px;letter-spacing:4px;color:#7f8fc0}
+#intent .nm{font-family:'Cinzel';font-weight:700;font-size:24px;color:#dfe6ff}
+#intent .tx{font-size:16px;color:#b9bfd6;line-height:1.25}
+#intent.cancel .nm,#intent.cancel .tx{text-decoration:line-through;opacity:.45}
+#intent.cancel::after{content:'ANULADA';position:absolute;right:16px;top:12px;color:#9ad;letter-spacing:4px;font-weight:700;border:2px solid #9ad;padding:2px 8px;transform:rotate(8deg)}
+#meters{width:400px;padding:12px 16px;display:flex;flex-direction:column;justify-content:center;gap:10px}
+.mrow{display:flex;align-items:center;gap:10px}
+.mrow .ml{width:86px;font-size:12px;letter-spacing:3px;color:#9a93ad}
+.mrow .mv{width:52px;text-align:right;font-weight:700;font-size:20px}
+.pips{flex:1;display:flex;gap:3px}
+.pip{flex:1;height:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);transform:skewX(-14deg);transition:background .3s}
+.pip.s{background:linear-gradient(180deg,#ff5a5a,#a0101e);box-shadow:0 0 8px rgba(255,40,40,.6)}
+.pip.j{background:linear-gradient(180deg,#f3d27a,#9b7424);box-shadow:0 0 8px rgba(240,200,90,.5)}
+.pips.danger .pip.s{animation:dang .5s infinite alternate}
+@keyframes dang{to{background:#ff0020}}
+#turnBox{width:150px;padding:12px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#turnBox .t1{font-size:12px;letter-spacing:4px;color:#8d87a0}
+#turnBox .t2{font-family:'Cinzel';font-size:40px;font-weight:900}
+#turnBox .t3{font-size:13px;color:#8d87a0}
+
+/* ---------- BOARD ---------- */
+#boardWrap{position:absolute;left:270px;right:290px;top:186px;height:350px}
+#boardTitle{font-size:12px;letter-spacing:6px;color:#76708a;text-align:center;margin-bottom:8px}
+#board{display:flex;justify-content:center;gap:16px}
+.slot{width:160px;height:318px;border-radius:12px;border:1px dashed rgba(255,255,255,.08);position:relative}
+.tcard{position:absolute;inset:0;border-radius:12px;background:linear-gradient(180deg,#17131d,#0c0a10);border:1px solid #2c2634;box-shadow:0 12px 26px rgba(0,0,0,.65);overflow:hidden;transition:transform .2s,box-shadow .2s,opacity .5s;animation:arrive .5s ease-out}
+@keyframes arrive{from{transform:translateY(-30px) rotate(-3deg);opacity:0}}
+.tcard .por{height:170px;position:relative;border-bottom:1px solid #2c2634}
+.tcard .por svg{width:100%;height:100%;display:block}
+.tcard .badge{position:absolute;left:8px;top:8px;font-size:11px;font-weight:700;letter-spacing:2px;padding:2px 7px;border-radius:3px;background:#000a;border:1px solid #fff3}
+.badge.crim{color:#ff6b6b;border-color:#ff6b6b88}
+.badge.cid{color:#c8c8d0}
+.badge.test{color:#ffd166;border-color:#ffd16688}
+.badge.ag{color:var(--blue);border-color:#5aa0ff88}
+.tcard .timer{position:absolute;right:8px;top:8px;display:flex;gap:3px}
+.tcard .timer i{width:7px;height:12px;background:#d9b25a;border-radius:1px;box-shadow:0 0 5px #d9b25a}
+.tcard .timer i.off{background:#333;box-shadow:none}
+.tcard .nameplate{height:40px;display:flex;align-items:center;justify-content:center;font-family:'Reenie Beanie';font-size:27px;background:linear-gradient(180deg,#e9e1cc,#d6ccb2);color:#141014;border-bottom:1px solid #000;white-space:nowrap;overflow:hidden;padding:0 6px}
+.tcard .nameplate.unk{background:#141118;color:#5d5568;font-family:'Cinzel';font-size:18px;letter-spacing:5px}
+.tcard .nameplate.alias{color:#2c4a7c}
+.tcard .info{padding:7px 10px;font-size:13.5px;color:#b2abc0;line-height:1.25;height:58px}
+.tcard .info b{color:#fff}
+.tcard .stats{position:absolute;left:0;right:0;bottom:0;height:42px;display:flex;border-top:1px solid #2c2634}
+.tcard .stats div{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;font-weight:700;font-size:19px}
+.tcard .stats .sj{color:#f0cd72}.tcard .stats .se{color:#ff6b6b;border-left:1px solid #2c2634}
+.tcard .stats small{font-size:10px;letter-spacing:1px;color:#8d87a0;font-weight:600}
+.tcard.valid{cursor:pointer;box-shadow:0 0 0 2px var(--red2),0 0 34px rgba(255,40,60,.55);animation:pulseT 1s infinite alternate}
+.tcard.valid:hover{transform:translateY(-8px) scale(1.03)}
+@keyframes pulseT{to{box-shadow:0 0 0 2px var(--red2),0 0 50px rgba(255,40,60,.85)}}
+body.targeting .tcard:not(.valid){opacity:.38;filter:grayscale(.6)}
+.tcard.dying{animation:die 1.3s forwards}
+@keyframes die{0%{transform:none}10%{transform:translateX(-6px) rotate(-1deg)}20%{transform:translateX(6px) rotate(1deg)}30%{transform:translateX(-4px)}45%{transform:none;filter:none}100%{transform:translateY(30px) scale(.9);opacity:0;filter:grayscale(1) brightness(.3)}}
+.splat{position:absolute;inset:0;pointer-events:none;opacity:0;animation:splat .4s .25s forwards}
+@keyframes splat{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
+.tcard.leaving{animation:leave .7s forwards}
+@keyframes leave{to{transform:translateY(-40px);opacity:0}}
+.tcard.flip .por{animation:flip .5s}
+@keyframes flip{0%{transform:rotateY(0)}50%{transform:rotateY(90deg);filter:brightness(2)}100%{transform:rotateY(0)}}
+.tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:1px;padding:1px 5px;border-radius:3px;margin-top:3px}
+.tag.inf{background:#3a2c0c;color:var(--gold);border:1px solid #6b5520}
+.tag.wit{background:#3a300c;color:#ffd166;border:1px solid #6b5a20}
+
+/* ---------- SIDE: notebook / deck ---------- */
+#notebook{position:absolute;right:20px;top:186px;width:255px;height:400px;border-radius:6px;background:var(--paper);color:#151015;padding:16px 14px 10px 34px;
+  background-image:repeating-linear-gradient(180deg,transparent 0,transparent 31px,rgba(60,60,120,.25) 31px,rgba(60,60,120,.25) 32px),linear-gradient(90deg,rgba(0,0,0,.18),transparent 12%);
+  box-shadow:0 14px 34px rgba(0,0,0,.8),0 0 0 6px #0b0b0d,0 0 0 7px #2a2a30;overflow:hidden}
+#notebook::before{content:'';position:absolute;left:26px;top:0;bottom:0;width:1px;background:rgba(200,40,40,.4)}
+#notebook h3{font-family:'UnifrakturMaguntia';font-weight:400;font-size:26px;margin:-4px 0 6px;color:#111}
+#nbList{font-family:'Reenie Beanie';font-size:27px;line-height:32px}
+#nbList div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:write .7s steps(14)}
+@keyframes write{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+#nbList .fail{text-decoration:line-through;color:#7a7266}
+#nbList .x{color:#8a0d0d}
+#piles{position:absolute;left:20px;top:186px;width:230px;display:flex;flex-direction:column;gap:12px}
+.pile{padding:12px 14px;display:flex;align-items:center;gap:12px;cursor:pointer}
+.pile .pc{width:46px;height:62px;border-radius:5px;background:linear-gradient(135deg,#1a1020,#09070c);border:1px solid #5a1c26;display:flex;align-items:center;justify-content:center;font-family:'Cinzel';font-weight:900;font-size:20px;color:#ff6070;box-shadow:3px 3px 0 #22121a,6px 6px 0 #160c12}
+.pile .pl{font-size:12px;letter-spacing:3px;color:#8d87a0}
+.pile .pn{font-size:15px;color:#cfc9dc}
+#rulesBtn{padding:10px 14px;text-align:center;cursor:pointer;font-size:13px;letter-spacing:3px;color:#b9b2c8}
+#rulesBtn:hover{color:#fff}
+
+/* ---------- GORREK ---------- */
+#gorrek{position:absolute;left:20px;bottom:16px;width:240px;height:290px}
+#gPortrait{position:absolute;left:0;bottom:0;width:150px;height:190px;filter:drop-shadow(0 10px 20px #000)}
+#gPortrait svg{width:100%;height:100%}
+#gPortrait.talk{animation:bob .25s 4 alternate}
+@keyframes bob{to{transform:translateY(-4px) rotate(-1deg)}}
+#speech{position:absolute;left:8px;bottom:196px;width:330px;min-height:56px;padding:10px 14px;background:rgba(16,10,22,.95);border:1px solid #6b2b8a;border-radius:12px;font-size:16px;font-weight:600;color:#efe4ff;line-height:1.3;box-shadow:0 10px 30px #000;opacity:0;transform:translateY(8px);transition:.3s;z-index:20}
+#speech.on{opacity:1;transform:none}
+#speech::after{content:'';position:absolute;left:46px;bottom:-9px;border:9px solid transparent;border-top-color:#6b2b8a;border-bottom:0}
+#speech small{display:block;font-size:10px;letter-spacing:3px;color:#b58ad8;margin-bottom:2px}
+
+/* ---------- HAND ---------- */
+#hand{position:absolute;left:280px;right:300px;bottom:-8px;height:280px}
+.card{position:absolute;bottom:0;left:50%;width:158px;height:228px;margin-left:-79px;border-radius:12px;cursor:pointer;transform-origin:50% 120%;
+  transition:transform .22s cubic-bezier(.2,.8,.3,1.2),box-shadow .2s,filter .2s;background:linear-gradient(170deg,#1d1320,#0a080c 60%);border:2px solid #4c1822;box-shadow:0 10px 24px rgba(0,0,0,.7);overflow:hidden}
+.card::before{content:'';position:absolute;inset:5px;border:1px solid rgba(255,80,100,.18);border-radius:8px;pointer-events:none}
+.card .cost{position:absolute;left:8px;top:8px;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#3c3c55,#08080c);border:2px solid #8fa3ff;display:flex;align-items:center;justify-content:center;font-family:'Cinzel';font-weight:900;font-size:19px;color:#dfe6ff;box-shadow:0 0 10px rgba(120,150,255,.5);z-index:2}
+.card .cn{position:absolute;top:12px;left:46px;right:8px;font-family:'Cinzel';font-weight:700;font-size:14px;line-height:1.1;color:#f3eef8;height:34px;display:flex;align-items:center}
+.card .art{position:absolute;top:50px;left:14px;right:14px;height:82px;border-radius:6px;background:radial-gradient(circle at 50% 45%,#3a0f18,#0c080d 70%);display:flex;align-items:center;justify-content:center;border:1px solid #2a1a22}
+.card .art svg{width:66px;height:66px}
+.card .ct{position:absolute;top:140px;left:10px;right:10px;font-size:14px;line-height:1.22;color:#c8c1d6;text-align:center}
+.card .ct b{color:#fff}.card .ct i{color:#a08cc0;font-size:12px}
+.card .ty{position:absolute;bottom:7px;left:0;right:0;text-align:center;font-size:10px;letter-spacing:3px;color:#7a6f88}
+.card.kill{border-color:#a3101f;background:linear-gradient(170deg,#2a0a10,#0a080c 60%)}
+.card.kill .art{background:radial-gradient(circle at 50% 45%,#6a0a18,#0c080d 70%)}
+.card.rare{border-color:#8a6a24}
+.card.rare .cost{border-color:#d9b25a}
+.card:hover{z-index:50!important}
+.card.sel{box-shadow:0 0 0 3px var(--red2),0 0 40px rgba(255,40,60,.8)}
+.card.poor{filter:grayscale(.8) brightness(.6)}
+.card.shake{animation:shake .35s}
+@keyframes shake{25%{margin-left:-87px}75%{margin-left:-71px}}
+.card.played{transition:transform .45s ease-in,opacity .45s;opacity:0}
+
+#inkBox{position:absolute;right:24px;bottom:150px;width:250px;display:flex;flex-direction:column;align-items:center;gap:10px}
+#inks{display:flex;gap:8px}
+.inkorb{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#a8b8ff,#2a3aa0 60%,#0a0f30);box-shadow:0 0 14px rgba(120,150,255,.8);border:1px solid #c8d4ff;transition:.3s}
+.inkorb.used{background:#15151c;box-shadow:none;border-color:#333}
+#inkLbl{font-size:12px;letter-spacing:4px;color:#8d87a0}
+#endBtn{position:absolute;right:24px;bottom:40px;width:250px;height:76px;font-family:'Cinzel';font-weight:900;font-size:20px;letter-spacing:4px;color:#fff;background:linear-gradient(180deg,#d4141f,#6c0710);border:1px solid #ff6a6a;border-radius:10px;cursor:pointer;box-shadow:0 0 24px rgba(220,20,30,.45);transition:.15s}
+#endBtn:hover{transform:translateY(-2px);box-shadow:0 0 40px rgba(240,30,40,.8)}
+#endBtn:disabled{filter:grayscale(1);opacity:.5;cursor:default;transform:none}
+#cancelHint{position:absolute;left:50%;bottom:290px;transform:translateX(-50%);font-size:15px;color:#ffb0b8;letter-spacing:2px;opacity:0;transition:.2s;pointer-events:none;text-shadow:0 0 8px #000}
+body.targeting #cancelHint{opacity:1}
+
+/* floating text */
+.float{position:fixed;z-index:100;font-weight:700;font-size:26px;pointer-events:none;text-shadow:0 0 10px #000,0 0 3px #000;animation:floatUp 1.6s forwards;white-space:nowrap}
+@keyframes floatUp{from{transform:translate(-50%,0);opacity:1}to{transform:translate(-50%,-70px);opacity:0}}
+#flash{position:fixed;inset:0;z-index:90;pointer-events:none;background:radial-gradient(circle,rgba(200,0,20,.0),rgba(160,0,20,.55));opacity:0;transition:opacity .15s}
+
+/* ---------- OVERLAYS ---------- */
+.ov{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;background:radial-gradient(ellipse at center,rgba(10,0,4,.75),rgba(0,0,0,.96))}
+.hidden{display:none!important}
+#title h1{font-family:'UnifrakturMaguntia';font-weight:400;font-size:132px;color:#f4f0f8;text-shadow:0 0 30px rgba(200,10,25,.9),0 0 90px rgba(200,10,25,.5);animation:tglow 4s ease-in-out infinite}
+@keyframes tglow{50%{text-shadow:0 0 50px rgba(230,10,30,1),0 0 130px rgba(200,10,25,.6)}}
+#title .sub{font-family:'Cinzel';letter-spacing:12px;color:#c9c3d6;font-size:17px}
+#title p{max-width:620px;margin-top:24px;font-size:19px;color:#b9b2c8;line-height:1.5}
+.btn{margin-top:26px;font-family:'Cinzel';font-weight:700;font-size:22px;letter-spacing:6px;color:#fff;background:linear-gradient(180deg,#d4141f,#7c0910);border:1px solid #ff5a5a;padding:14px 54px;cursor:pointer;box-shadow:0 0 30px rgba(220,20,30,.5);border-radius:4px;transition:.15s}
+.btn:hover{transform:scale(1.05);box-shadow:0 0 50px rgba(240,30,40,.8)}
+.btn.ghost{background:transparent;border-color:#6a6080;box-shadow:none;font-size:16px;padding:10px 30px;margin-top:12px}
+.titleCards{display:flex;gap:-20px;margin-bottom:10px;height:120px}
+#rules .box{width:860px;max-height:86vh;overflow:auto;background:#0f0c14;border:1px solid #3a2c44;border-radius:10px;padding:28px 36px;text-align:left}
+#rules h2{font-family:'Cinzel';font-size:30px;margin-bottom:10px;color:#fff}
+#rules h4{font-family:'Cinzel';color:#ff6b7a;margin:16px 0 6px;letter-spacing:2px}
+#rules p,#rules li{font-size:17px;color:#c4bdd2;line-height:1.45}
+#rules ul{padding-left:22px}
+#rules b{color:#fff}
+#bargain .row{display:flex;gap:26px;margin-top:26px}
+#bargain .card{position:relative;left:auto;margin:0;transform:none!important;width:180px;height:258px}
+#bargain .card .ct{top:150px}
+#bargain .card:hover{transform:translateY(-12px) scale(1.06)!important;box-shadow:0 0 40px rgba(255,60,80,.7)}
+#bargain h2,#end h2{font-family:'Cinzel';font-size:40px;letter-spacing:4px}
+#bargain .sub2{color:#b9b2c8;font-size:18px;margin-top:8px;max-width:640px}
+#bargain .gp{width:120px;height:150px;margin-bottom:-6px}
+#end h1{font-family:'UnifrakturMaguntia';font-weight:400;font-size:110px;text-shadow:0 0 30px rgba(200,10,25,.9)}
+#end p{max-width:640px;font-size:21px;color:#d0cadc;margin-top:10px;line-height:1.45}
+#end .stats{margin-top:20px;font-size:18px;color:#a49eb4;letter-spacing:1px}
+#deckView .box{width:900px;max-height:80vh;overflow:auto;background:#0f0c14;border:1px solid #3a2c44;border-radius:10px;padding:24px}
+#deckView .grid{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:14px}
+#deckView .card{position:relative;left:auto;margin:0;transform:scale(.85)!important;cursor:default}
+</style>
+</head>
+<body>
+<div id="bgart"></div>
+<canvas id="rain"></canvas>
+<div id="vignette"></div>
+
+<div id="stage">
+  <div id="top">
+    <div id="detPanel" class="panel">
+      <div id="detPortrait"></div>
+      <div id="detInfo">
+        <div class="alias">CORVO</div>
+        <div style="font-size:12px;letter-spacing:3px;color:#7f8fc0">DETETIVE · NOME VERDADEIRO</div>
+        <div class="real" id="detReal">_______ ________</div>
+        <div class="frags" id="frags"></div>
+        <div class="small" id="detHint">Reúna 3 fragmentos do nome e veja o rosto dele.</div>
+      </div>
+    </div>
+    <div id="intent" class="panel">
+      <div class="ico" id="intIco">👁</div>
+      <div><div class="lbl">AÇÃO DO CORVO NESTE TURNO</div><div class="nm" id="intName">—</div><div class="tx" id="intText"></div></div>
+    </div>
+    <div id="meters" class="panel">
+      <div class="mrow"><div class="ml">SUSPEITA</div><div class="pips" id="suspPips"></div><div class="mv" id="suspV" style="color:#ff6b6b">0</div></div>
+      <div class="mrow"><div class="ml">JUSTIÇA</div><div class="pips" id="justPips"></div><div class="mv" id="justV" style="color:#f0cd72">0</div></div>
+    </div>
+    <div id="turnBox" class="panel"><div class="t1">TURNO</div><div class="t2" id="turnV">1</div><div class="t3" id="turnSub">de 16</div></div>
+  </div>
+
+  <div id="piles">
+    <div class="pile panel" id="drawPile"><div class="pc" id="drawN">0</div><div><div class="pl">BARALHO</div><div class="pn">clique para ver</div></div></div>
+    <div class="pile panel" id="discPile"><div class="pc" id="discN" style="color:#aaa;border-color:#444">0</div><div><div class="pl">DESCARTE</div><div class="pn" id="exileN">exiladas: 0</div></div></div>
+    <div class="panel" id="rulesBtn">? COMO JOGAR</div>
+  </div>
+
+  <div id="boardWrap">
+    <div id="boardTitle">— A CIDADE —</div>
+    <div id="board"></div>
+  </div>
+
+  <div id="notebook"><h3>Caderno Negro</h3><div id="nbList"></div></div>
+
+  <div id="gorrek"><div id="speech"><small>GORREK, O SHINIGAMI</small><span id="speechT"></span></div><div id="gPortrait"></div></div>
+
+  <div id="hand"></div>
+  <div id="cancelHint">ESCOLHA UM ALVO · clique direito para cancelar</div>
+  <div id="inkBox"><div id="inkLbl">TINTA</div><div id="inks"></div></div>
+  <button id="endBtn">FIM DO TURNO</button>
+</div>
+<div id="flash"></div>
+
+<div id="title" class="ov">
+  <div id="titleArt" style="width:180px;height:220px"></div>
+  <h1>Caderno Negro</h1>
+  <div class="sub">UM JOGO DE NOMES E ROSTOS</div>
+  <p>Um caderno caiu do céu. Basta saber o <b>rosto</b> e o <b>nome</b> de alguém para que ele morra. A cidade está cheia de criminosos, e o detetive Corvo já está no seu encalço.</p>
+  <div style="display:flex;gap:18px;justify-content:center">
+    <button class="btn" id="playBtn">JOGAR SOZINHO</button>
+    <button class="btn" id="groupBtn" style="background:linear-gradient(180deg,#5b2aa8,#2a0f5a);border-color:#a77aff;box-shadow:0 0 30px rgba(140,80,255,.5)">JOGAR COM AMIGOS</button>
+  </div>
+  <button class="btn ghost" id="rulesBtn2">COMO JOGAR (SOZINHO)</button>
+</div>
+
+<div id="rules" class="ov hidden"><div class="box">
+  <h2>Como jogar</h2>
+  <p>Você é quem escreve no caderno. O detetive <b>Corvo</b> te caça. A partida dura <b>16 turnos</b>.</p>
+  <h4>COMO VENCER</h4>
+  <ul><li>Chegue a <b>15 de Justiça</b> matando criminosos, <b>ou</b></li>
+  <li>Mate o próprio Corvo: reúna <b>3 fragmentos</b> do nome verdadeiro dele, veja o <b>rosto</b> dele (carta <i>Cara a Cara</i>) e escreva o nome dele.</li></ul>
+  <h4>COMO PERDER</h4>
+  <ul><li>A <b>Suspeita</b> chega a 12, <b>ou</b> o turno 16 acaba sem você vencer.</li></ul>
+  <h4>A CIDADE</h4>
+  <ul><li>Há 5 alvos na mesa. Para matar com <b>Escrever o Nome</b>, o alvo precisa estar com <b>rosto</b> (<i>Observar</i>) e <b>nome</b> (<i>Investigar</i>) revelados.</li>
+  <li><b>Justiça</b> é quanto a cidade ganha com a morte. <b>Exposição</b> é quanta Suspeita a morte gera.</li>
+  <li>Cada alvo fica alguns turnos na cidade (as barrinhas douradas) e depois vai embora.</li>
+  <li><b>Testemunhas</b>: enquanto há uma na mesa, toda morte dá +1 Suspeita. Matar inocentes dá −2 Justiça.</li>
+  <li><b>Informantes</b> sabem algo do Corvo: matá-los dá 1 fragmento do nome dele.</li>
+  <li>Cuidado: o Corvo planta <b>agentes disfarçados</b> de criminosos. Os registros (<i>Investigar</i>) mostram um nome <b>falso</b>, e escrever um nome falso arma a armadilha: +3 Suspeita. Só os <b>Olhos de Gorrek</b> mostram o nome verdadeiro.</li></ul>
+  <h4>SEU TURNO</h4>
+  <ul><li>Você recebe <b>Tinta</b> (3, depois 4 e 5) e compra 5 cartas. Cartas custam Tinta. Ao fim do turno sua mão é descartada.</li>
+  <li>Toda rodada o Corvo anuncia uma <b>ação</b> (no topo). <i>Agir nas Sombras</i> anula essa ação.</li>
+  <li>Um turno sem mortes: <b>−1 Suspeita</b>. A partir do turno 8, a investigação avança e a Suspeita sobe sozinha nos turnos pares.</li>
+  <li>A cada 3 turnos o shinigami Gorrek te oferece uma carta nova para o baralho.</li></ul>
+  <button class="btn" id="closeRules" style="display:block;margin:24px auto 0">ENTENDI</button>
+</div></div>
+
+<div id="bargain" class="ov hidden">
+  <div class="gp" id="bargainG"></div>
+  <h2>Pacto com Gorrek</h2>
+  <div class="sub2" id="bargainTxt">Escolha uma carta para adicionar ao seu baralho.</div>
+  <div class="row" id="bargainRow"></div>
+  <button class="btn ghost" id="skipBargain">RECUSAR (−1 SUSPEITA)</button>
+</div>
+
+<div id="deckView" class="ov hidden"><div class="box"><h2 style="font-family:Cinzel;text-align:center" id="dvTitle">Seu baralho</h2><div class="grid" id="dvGrid"></div><div style="text-align:center"><button class="btn ghost" id="dvClose">FECHAR</button></div></div></div>
+
+<div id="end" class="ov hidden">
+  <div id="endArt" style="width:160px;height:200px"></div>
+  <h1 id="endTitle">Fim</h1>
+  <p id="endText"></p>
+  <div class="stats" id="endStats"></div>
+  <button class="btn" onclick="location.reload()">JOGAR DE NOVO</button>
+</div>
+
+<script>
+// ===================== UTIL =====================
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let UID = 0;
+
+// ===================== SCALE =====================
+function fit() { const s = Math.min(innerWidth / 1440, innerHeight / 860); $('stage').style.transform = `translate(-50%,-50%) scale(${s})`; }
+addEventListener('resize', fit); fit();
+
+// ===================== RAIN =====================
+(() => {
+  const c = $('rain'), g = c.getContext('2d'); let W, H, drops = [];
+  const rs = () => { W = c.width = innerWidth; H = c.height = innerHeight; drops = Array.from({ length: Math.floor(W * H / 9000) }, () => ({ x: Math.random() * W, y: Math.random() * H, v: 9 + Math.random() * 9, l: 10 + Math.random() * 16 })); };
+  rs(); addEventListener('resize', rs);
+  (function loop() {
+    g.clearRect(0, 0, W, H); g.strokeStyle = 'rgba(170,180,220,.16)'; g.lineWidth = 1; g.beginPath();
+    for (const d of drops) { g.moveTo(d.x, d.y); g.lineTo(d.x - 2, d.y + d.l); d.y += d.v; d.x -= .6; if (d.y > H) { d.y = -20; d.x = Math.random() * W * 1.1; } }
+    g.stroke(); requestAnimationFrame(loop);
+  })();
+})();
+
+// ===================== SOUND =====================
+const Snd = {
+  ctx: null,
+  init() {
+    if (this.ctx) return; const C = new (window.AudioContext || window.webkitAudioContext)(); this.ctx = C;
+    this.m = C.createGain(); this.m.gain.value = .6; this.m.connect(C.destination);
+    const len = C.sampleRate * 2, b = C.createBuffer(1, len, C.sampleRate), d = b.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; this.nb = b;
+    const s = C.createBufferSource(); s.buffer = b; s.loop = true; const hp = C.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900; const g = C.createGain(); g.gain.value = .05; s.connect(hp); hp.connect(g); g.connect(this.m); s.start();
+    const dg = C.createGain(); dg.gain.value = .035; const lp = C.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 240; dg.connect(lp); lp.connect(this.m);
+    for (const f of [49, 49.3, 73.4]) { const o = C.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(dg); o.start(); }
+  },
+  env(n, t, a, p, d) { const g = this.ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(p, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); n.connect(g); g.connect(this.m); },
+  noise(f, q, d, v, type = 'bandpass') { if (!this.ctx) return; const C = this.ctx, t = C.currentTime, s = C.createBufferSource(); s.buffer = this.nb; const fl = C.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; s.connect(fl); this.env(fl, t, .005, v, d); s.start(t, Math.random()); s.stop(t + d + .1); },
+  tone(f, d, v, type = 'sine', when = 0, f2) { if (!this.ctx) return; const C = this.ctx, t = C.currentTime + when, o = C.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); this.env(o, t, .01, v, d); o.start(t); o.stop(t + d + .1); },
+  card() { this.noise(2200, .8, .12, .18); },
+  hover() { this.noise(4000, 2, .03, .04); },
+  draw() { this.noise(1600, 1, .08, .1); },
+  reveal() { this.tone(660, .25, .08); this.tone(990, .3, .06, 'sine', .07); },
+  write() { for (let i = 0; i < 9; i++) setTimeout(() => this.noise(2500 + Math.random() * 2500, 3, .05, .14), i * 55); },
+  heart() { this.tone(70, .22, .7, 'sine', 0, 32); this.tone(70, .22, .6, 'sine', .25, 32); },
+  bad() { this.tone(180, .35, .14, 'square', 0, 120); },
+  good() { [523, 659, 784].forEach((f, i) => this.tone(f, .35, .08, 'triangle', i * .08)); },
+  laugh() { for (let i = 0; i < 4; i++) this.tone(200 - i * 14, .1, .12, 'sawtooth', i * .14); },
+  turn() { this.tone(110, .8, .15, 'sine', 0, 80); this.noise(500, .5, .5, .06, 'lowpass'); }
+};
+
+// ===================== DATA =====================
+const FIRST = ['Akira', 'Yuki', 'Haruto', 'Sakura', 'Kenji', 'Mariana', 'Lucas', 'Beatriz', 'Rafael', 'Hiro', 'Camila', 'Daichi', 'Fernanda', 'Takeshi', 'Gabriel', 'Aiko', 'Pedro', 'Rin', 'Thiago', 'Emi', 'Bruno', 'Naomi', 'Julia', 'Sora', 'Diego', 'Mei', 'Felipe', 'Kaito', 'Larissa', 'Ren', 'Otávio', 'Yumi', 'Caio', 'Hana', 'Igor', 'Nanami', 'Vitor', 'Keiko', 'André', 'Misaki', 'Tomás', 'Iris', 'Hugo', 'Saori'];
+const LAST = ['Tanaka', 'Silva', 'Watanabe', 'Souza', 'Kobayashi', 'Oliveira', 'Yamamoto', 'Costa', 'Nakamura', 'Pereira', 'Sato', 'Almeida', 'Ito', 'Ribeiro', 'Kato', 'Carvalho', 'Suzuki', 'Gomes', 'Mori', 'Barbosa', 'Hayashi', 'Rocha', 'Ishikawa', 'Martins', 'Fujita', 'Lima', 'Ogawa', 'Teixeira', 'Shimizu', 'Moura', 'Kuroda', 'Prado'];
+const used = new Set();
+function newName() { let n; do n = pick(FIRST) + ' ' + pick(LAST); while (used.has(n)); used.add(n); return n; }
+const CRIMES = [['furto', 1], ['estelionato', 1], ['vandalismo', 1], ['assalto a mão armada', 2], ['tráfico', 2], ['extorsão', 2], ['sequestro', 3], ['homicídio', 3], ['chefe de quadrilha', 3]];
+const JOBS = ['estudante', 'garçonete', 'taxista', 'professor', 'enfermeira', 'vendedor', 'músico de rua', 'aposentado', 'programadora', 'florista'];
+const SKINS = ['#f1c8a8', '#e3b08a', '#c98d64', '#9a6440', '#6e4428', '#f6dcc4'];
+const HAIRC = ['#141414', '#2b1a10', '#5e3c20', '#a8742e', '#e2c062', '#b0482a', '#9a9aa8', '#2e4f9a', '#6d2a72'];
+const COATC = ['#2a2f45', '#4a1820', '#1f3a2a', '#3a3a40', '#5a4020', '#20304a', '#5a2a4a', '#702020', '#334'];
+const BGS = ['#3a2a48', '#28354a', '#4a2a2a', '#2a4038', '#44402a', '#3a3a3a'];
+
+// ===================== PORTRAITS =====================
+function look() { return { skin: pick(SKINS), hair: pick(HAIRC), style: rnd(0, 5), eye: rnd(0, 2), brow: rnd(0, 2), mouth: rnd(0, 2), glasses: Math.random() < .2, scar: Math.random() < .14, coat: pick(COATC), bg: pick(BGS), ear: Math.random() < .3 }; }
+function hairSVG(st, c) {
+  switch (st) {
+    case 0: return `<path d="M29 50 Q28 25 50 24 Q72 25 71 50 Q68 37 56 35 Q44 38 32 42Z" fill="${c}"/>`;
+    case 1: return `<path d="M29 50 L26 31 L36 34 L37 19 L46 29 L52 14 L57 28 L66 19 L66 33 L75 30 L71 50 Q66 36 50 36 Q36 36 29 50Z" fill="${c}"/>`;
+    case 2: return `<path d="M30 54 Q27 23 50 23 Q73 23 70 54 Q67 34 50 33 Q38 34 30 54Z" fill="${c}"/>`;
+    case 3: return `<circle cx="50" cy="21" r="9" fill="${c}"/><path d="M29 50 Q28 25 50 25 Q72 25 71 50 Q66 35 50 34 Q34 35 29 50Z" fill="${c}"/>`;
+    case 4: return `<path d="M29 52 Q26 23 53 23 Q74 25 71 47 Q60 31 39 36 Q32 42 29 52Z" fill="${c}"/>`;
+    default: return `<path d="M30 37 Q31 15 50 15 Q69 15 70 37Z" fill="#1c1c22"/><rect x="30" y="31" width="40" height="5" fill="#5a1a22"/><ellipse cx="50" cy="38" rx="29" ry="5" fill="#141418"/>`;
+  }
+}
+function portrait(l, hidden) {
+  const id = 'p' + (UID++), sil = '#040406';
+  let s = `<svg viewBox="0 0 100 120" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="${id}" cx="50%" cy="38%" r="80%"><stop offset="0" stop-color="${hidden ? '#3a0c14' : l.bg}"/><stop offset="1" stop-color="#060509"/></radialGradient></defs><rect width="100" height="120" fill="url(#${id})"/>`;
+  if (!hidden) for (let i = 0; i < 5; i++) s += `<line x1="${rnd(0, 100)}" y1="0" x2="${rnd(0, 100) - 10}" y2="120" stroke="#fff" stroke-opacity=".03" stroke-width="${rnd(1, 3)}"/>`;
+  s += `<path d="M8 120 Q12 91 50 87 Q88 91 92 120Z" fill="${hidden ? sil : l.coat}"/>`;
+  if (!hidden) s += `<path d="M38 89 L50 106 L62 89" fill="none" stroke="#000" stroke-opacity=".45" stroke-width="2.5"/><path d="M45 90 L50 120 L55 90" fill="#e8e2d6" fill-opacity=".85"/>`;
+  s += `<rect x="43" y="70" width="14" height="20" fill="${hidden ? sil : l.skin}"/>`;
+  if (!hidden) s += `<rect x="43" y="70" width="14" height="20" fill="#000" fill-opacity=".22"/>`;
+  if (l.style === 2) s += `<path d="M27 52 Q26 20 50 20 Q74 20 73 52 L77 94 L23 94Z" fill="${hidden ? sil : l.hair}"/>`;
+  s += `<ellipse cx="29.5" cy="55" rx="3.5" ry="6" fill="${hidden ? sil : l.skin}"/><ellipse cx="70.5" cy="55" rx="3.5" ry="6" fill="${hidden ? sil : l.skin}"/>`;
+  s += `<ellipse cx="50" cy="52" rx="20" ry="24" fill="${hidden ? sil : l.skin}"/>`;
+  if (hidden) {
+    s += hairSVG(l.style, sil);
+    s += `<ellipse cx="50" cy="52" rx="20.5" ry="24.5" fill="none" stroke="#c8142a" stroke-opacity=".55" stroke-width=".8"/>`;
+    s += `<text x="50" y="62" text-anchor="middle" font-size="26" fill="#a3182a" font-family="Cinzel" font-weight="900">?</text>`;
+  } else {
+    s += `<ellipse cx="50" cy="66" rx="14" ry="8" fill="#000" fill-opacity=".06"/>`;
+    const ey = 53;
+    if (l.eye === 0) s += `<ellipse cx="42" cy="${ey}" rx="3" ry="2.2" fill="#140c0c"/><ellipse cx="58" cy="${ey}" rx="3" ry="2.2" fill="#140c0c"/>`;
+    else if (l.eye === 1) s += `<path d="M38 ${ey} q4 -2 8 0 M54 ${ey} q4 -2 8 0" stroke="#140c0c" stroke-width="2" fill="none"/>`;
+    else s += `<ellipse cx="42" cy="${ey}" rx="3.6" ry="3" fill="#fff"/><ellipse cx="58" cy="${ey}" rx="3.6" ry="3" fill="#fff"/><circle cx="42.4" cy="${ey}" r="1.8" fill="#1a1010"/><circle cx="58.4" cy="${ey}" r="1.8" fill="#1a1010"/>`;
+    const by = 46; const bc = `stroke="${l.hair}" stroke-width="2.2" stroke-linecap="round" fill="none"`;
+    if (l.brow === 0) s += `<path d="M37 ${by} h9 M54 ${by} h9" ${bc}/>`;
+    else if (l.brow === 1) s += `<path d="M37 ${by - 2} L46 ${by + 1} M63 ${by - 2} L54 ${by + 1}" ${bc}/>`;
+    else s += `<path d="M37 ${by + 1} Q41 ${by - 3} 46 ${by} M54 ${by} Q59 ${by - 3} 63 ${by + 1}" ${bc}/>`;
+    s += `<path d="M50 55 L48 62 L51 62.5" stroke="#000" stroke-opacity=".3" stroke-width="1.3" fill="none"/>`;
+    if (l.mouth === 0) s += `<path d="M44 68 h12" stroke="#5a2020" stroke-width="2" stroke-linecap="round"/>`;
+    else if (l.mouth === 1) s += `<path d="M43 67 Q50 72 57 67" stroke="#5a2020" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+    else s += `<path d="M43 70 Q50 65 57 70" stroke="#5a2020" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+    if (l.glasses) s += `<g stroke="#222" stroke-width="1.6" fill="#9cf" fill-opacity=".12"><circle cx="42" cy="${ey}" r="6"/><circle cx="58" cy="${ey}" r="6"/><path d="M48 ${ey} h4"/></g>`;
+    if (l.scar) s += `<path d="M60 58 L66 68 M61 62 l3 -1 M63 65 l3 -1" stroke="#8a2a2a" stroke-width="1.3"/>`;
+    if (l.ear) s += `<circle cx="29" cy="60" r="1.4" fill="#d9b25a"/>`;
+    s += hairSVG(l.style, l.hair);
+  }
+  return s + '</svg>';
+}
+function gorrekSVG(mood = 0) {
+  return `<svg viewBox="0 0 150 190">
+  <defs><radialGradient id="gk1" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#9aa6ba"/><stop offset="1" stop-color="#4c5466"/></radialGradient>
+  <radialGradient id="gk2"><stop offset="0" stop-color="#fff6a0"/><stop offset=".4" stop-color="#ff5a1a"/><stop offset="1" stop-color="#ff0000" stop-opacity="0"/></radialGradient></defs>
+  <path d="M10 120 Q-10 70 20 40 Q22 80 40 96 Z M140 120 Q160 70 130 40 Q128 80 110 96Z" fill="#1c1226" stroke="#3a2450" stroke-width="1"/>
+  <path d="M20 190 Q24 128 75 118 Q126 128 130 190Z" fill="#15131b"/>
+  <path d="M52 130 L75 150 L98 130" stroke="#8a8a9a" stroke-width="3" fill="none"/><circle cx="75" cy="152" r="4" fill="#9a9aa8"/>
+  <g fill="#0d0c12">${[[-34, -6, 40], [-24, -30, 48], [-6, -40, 52], [12, -40, 50], [28, -28, 46], [36, -6, 38], [-40, 16, 30], [42, 16, 30]].map(([x, y, l]) => { const a = Math.atan2(y, x); const bx = 75 + x * .7, by = 70 + y * .7; return `<path d="M${bx - 7 * Math.sin(a)} ${by + 7 * Math.cos(a)} L${75 + Math.cos(a) * l * 1.2} ${70 + Math.sin(a) * l * 1.2} L${bx + 7 * Math.sin(a)} ${by - 7 * Math.cos(a)}Z"/>`; }).join('')}</g>
+  <ellipse cx="75" cy="76" rx="34" ry="40" fill="url(#gk1)"/>
+  <path d="M44 62 Q58 52 68 64 M82 64 Q92 52 106 62" stroke="#20222c" stroke-width="3" fill="none"/>
+  <circle cx="60" cy="70" r="11" fill="#1a1010"/><circle cx="90" cy="70" r="11" fill="#1a1010"/>
+  <circle cx="60" cy="70" r="9" fill="url(#gk2)"/><circle cx="90" cy="70" r="9" fill="url(#gk2)"/>
+  <circle cx="60" cy="70" r="2.5" fill="#111"/><circle cx="90" cy="70" r="2.5" fill="#111"/>
+  <path d="M46 92 Q75 ${mood ? 120 : 114} 104 92 Q75 ${mood ? 104 : 100} 46 92Z" fill="#2a0508"/>
+  <g stroke="#e8e4dc" stroke-width="2">${[52, 59, 66, 73, 80, 87, 94, 100].map(x => `<path d="M${x} ${94 + (x > 60 && x < 90 ? 4 : 1)} v5"/>`).join('')}</g>
+  <path d="M40 90 L36 96 M110 90 L114 96" stroke="#2a2a34" stroke-width="2"/>
+  </svg>`;
+}
+function detSVG(face) {
+  if (!face) return `<svg viewBox="0 0 100 120"><defs><radialGradient id="dsb" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#1c2440"/><stop offset="1" stop-color="#05060a"/></radialGradient></defs><rect width="100" height="120" fill="url(#dsb)"/>
+  <path d="M4 120 Q8 84 50 80 Q92 84 96 120Z" fill="#030305"/><path d="M26 92 L34 66 L50 82 L66 66 L74 92Z" fill="#030305"/>
+  <ellipse cx="50" cy="54" rx="18" ry="22" fill="#030305"/><path d="M28 40 Q30 18 50 18 Q70 18 72 40Z" fill="#030305"/><ellipse cx="50" cy="40" rx="34" ry="6" fill="#030305"/>
+  <ellipse cx="50" cy="54" rx="18.5" ry="22.5" fill="none" stroke="#5a7ad0" stroke-opacity=".5" stroke-width=".7"/>
+  <circle cx="43" cy="52" r="1.5" fill="#cfe0ff"/><circle cx="57" cy="52" r="1.5" fill="#cfe0ff"/></svg>`;
+  return `<svg viewBox="0 0 100 120"><defs><radialGradient id="dsf" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#3a4a70"/><stop offset="1" stop-color="#07080e"/></radialGradient></defs><rect width="100" height="120" fill="url(#dsf)"/>
+  <path d="M4 120 Q8 84 50 80 Q92 84 96 120Z" fill="#5c6068"/><path d="M26 94 L34 66 L50 84 L66 66 L74 94Z" fill="#6c7078"/><path d="M46 84 L50 120 L54 84" fill="#1a1a1e"/>
+  <ellipse cx="50" cy="55" rx="18" ry="22" fill="#e2c0a0"/>
+  <path d="M33 62 Q50 82 67 62 Q66 76 50 78 Q34 76 33 62Z" fill="#3a2a22" fill-opacity=".35"/>
+  <path d="M38 47 l9 1.5 M62 47 l-9 1.5" stroke="#1a1414" stroke-width="2.2"/>
+  <ellipse cx="43" cy="53" rx="3" ry="2.4" fill="#fff"/><ellipse cx="57" cy="53" rx="3" ry="2.4" fill="#fff"/><circle cx="43" cy="53" r="1.6" fill="#24304a"/><circle cx="57" cy="53" r="1.6" fill="#24304a"/>
+  <path d="M39 57 q4 2 8 0 M53 57 q4 2 8 0" stroke="#8a6a5a" stroke-width="1" fill="none"/>
+  <path d="M45 68 h10" stroke="#5a2a2a" stroke-width="2"/>
+  <path d="M28 40 Q30 18 50 18 Q70 18 72 40Z" fill="#2a2b32"/><rect x="28" y="34" width="44" height="5" fill="#141418"/><ellipse cx="50" cy="40" rx="34" ry="6" fill="#1e1f25"/></svg>`;
+}
+const ICONS = {
+  eye: `<path d="M6 33 Q33 8 60 33 Q33 58 6 33Z" fill="none" stroke="#ff5a6a" stroke-width="3"/><circle cx="33" cy="33" r="9" fill="#ff5a6a"/><circle cx="33" cy="33" r="4" fill="#120a0e"/>`,
+  lens: `<circle cx="27" cy="27" r="15" fill="none" stroke="#e6dfef" stroke-width="4"/><path d="M38 38 L56 56" stroke="#e6dfef" stroke-width="7" stroke-linecap="round"/><path d="M19 22 Q23 15 31 15" stroke="#fff" stroke-opacity=".5" stroke-width="2" fill="none"/>`,
+  quill: `<path d="M54 6 Q28 14 16 44 L22 48 Q46 34 54 6Z" fill="#f2eef8"/><path d="M54 6 Q32 26 14 56" stroke="#120a0e" stroke-width="1.5" fill="none"/><path d="M14 56 L10 62" stroke="#ff3048" stroke-width="3"/><circle cx="9" cy="62" r="3" fill="#ff3048"/>`,
+  clock: `<circle cx="33" cy="33" r="22" fill="none" stroke="#e6dfef" stroke-width="3.5"/><path d="M33 18 V33 L44 40" stroke="#ff5a6a" stroke-width="3.5" fill="none" stroke-linecap="round"/>`,
+  cup: `<path d="M14 24 H48 L44 54 H18Z" fill="#e6dfef"/><path d="M48 30 Q60 32 46 46" stroke="#e6dfef" stroke-width="3.5" fill="none"/><path d="M24 18 q-4 -6 2 -12 M33 18 q-4 -6 2 -12" stroke="#a9a0b8" stroke-width="2" fill="none"/><rect x="18" y="26" width="28" height="6" fill="#4a2a1a"/>`,
+  heart: `<path d="M33 54 L12 32 Q4 18 18 12 Q28 9 33 20 Q38 9 48 12 Q62 18 54 32Z" fill="#ff3048"/><path d="M10 34 h12 l4 -8 l6 16 l5 -10 h18" stroke="#fff" stroke-width="2.5" fill="none"/>`,
+  redeye: `<path d="M4 33 Q33 6 62 33 Q33 60 4 33Z" fill="#2a0508" stroke="#ff3048" stroke-width="3"/><circle cx="33" cy="33" r="12" fill="#ff3048"/><circle cx="33" cy="33" r="5" fill="#ffd36a"/><path d="M33 2 V12 M33 54 V64 M6 12 L14 18 M60 12 L52 18" stroke="#ff3048" stroke-width="2"/>`,
+  tv: `<rect x="8" y="16" width="50" height="36" rx="4" fill="none" stroke="#e6dfef" stroke-width="3.5"/><path d="M22 6 L33 16 L44 6" stroke="#e6dfef" stroke-width="3" fill="none"/><path d="M15 26 h22 M15 34 h30 M15 42 h16" stroke="#ff5a6a" stroke-width="3"/>`,
+  coin: `<circle cx="28" cy="36" r="17" fill="#d9b25a"/><circle cx="28" cy="36" r="12" fill="none" stroke="#7a5a20" stroke-width="2"/><circle cx="42" cy="24" r="14" fill="#f0cd72"/><text x="42" y="30" font-size="16" text-anchor="middle" fill="#7a5a20" font-weight="900" font-family="Cinzel">$</text>`,
+  feather: `<path d="M14 58 Q10 26 44 8 Q56 30 24 52Z" fill="#1a1a24" stroke="#8fa3ff" stroke-width="2"/><path d="M14 58 Q26 30 44 8" stroke="#8fa3ff" stroke-width="1.5" fill="none"/><circle cx="48" cy="48" r="9" fill="none" stroke="#d9b25a" stroke-width="2.5"/><path d="M54 54 L60 60" stroke="#d9b25a" stroke-width="3"/>`,
+  mask: `<path d="M8 22 Q33 10 58 22 Q58 50 33 58 Q8 50 8 22Z" fill="#e6dfef"/><path d="M16 30 Q22 25 28 31 Q22 35 16 30Z M38 31 Q44 25 50 30 Q44 35 38 31Z" fill="#120a0e"/><path d="M26 46 Q33 42 40 46" stroke="#120a0e" stroke-width="2" fill="none"/>`,
+  moon: `<path d="M44 8 A26 26 0 1 0 58 44 A20 20 0 1 1 44 8Z" fill="#c8d0ff"/><circle cx="16" cy="14" r="1.5" fill="#fff"/><circle cx="54" cy="12" r="1.2" fill="#fff"/>`,
+  apple: `<path d="M33 22 Q14 12 10 32 Q10 56 30 58 Q33 56 36 58 Q56 56 56 32 Q52 12 33 22Z" fill="#d0142a"/><path d="M33 22 Q34 12 38 6" stroke="#4a2a1a" stroke-width="3" fill="none"/><path d="M36 12 Q46 6 50 14 Q42 18 36 12Z" fill="#2f8a3a"/><path d="M18 30 Q20 24 26 24" stroke="#fff" stroke-opacity=".4" stroke-width="3" fill="none"/>`,
+  eyes: `<path d="M2 26 Q16 14 30 26 Q16 38 2 26Z M36 26 Q50 14 64 26 Q50 38 36 26Z" fill="none" stroke="#e6dfef" stroke-width="2.5"/><circle cx="16" cy="26" r="5" fill="#ff5a6a"/><circle cx="50" cy="26" r="5" fill="#ff5a6a"/><rect x="10" y="42" width="46" height="16" fill="none" stroke="#a9a0b8" stroke-width="2"/><path d="M14 50 h38" stroke="#a9a0b8"/>`,
+  page: `<path d="M14 6 H46 L52 14 L48 24 L54 34 L48 46 L52 60 H14Z" fill="#ece4d0"/><path d="M20 18 h20 M20 26 h18 M20 34 h22" stroke="#9a8f78" stroke-width="2"/><path d="M20 46 q6 -4 12 0 t12 0" stroke="#a3101f" stroke-width="2.5" fill="none"/>`,
+  goat: `<path d="M18 16 Q8 4 4 18 M48 16 Q58 4 62 18" stroke="#e6dfef" stroke-width="3" fill="none"/><path d="M16 18 Q33 8 50 18 Q48 40 33 58 Q18 40 16 18Z" fill="#e6dfef"/><circle cx="25" cy="28" r="3" fill="#120a0e"/><circle cx="41" cy="28" r="3" fill="#120a0e"/><path d="M28 50 Q33 62 38 50" fill="#a9a0b8"/>`,
+  folder: `<path d="M6 16 H26 L32 22 H60 V54 H6Z" fill="#c9a24a"/><path d="M6 26 H60 V54 H6Z" fill="#e0bd66"/><rect x="14" y="32" width="20" height="14" fill="#fff" fill-opacity=".8"/><path d="M38 36 h14 M38 42 h10" stroke="#7a5a20" stroke-width="2"/>`,
+};
+
+// ===================== CARDS =====================
+const DEFS = {
+  observar: { n: 'Observar', c: 1, t: 'face', icon: 'eye', ty: 'REVELAR', txt: 'Revele o <b>rosto</b> de um alvo.' },
+  investigar: { n: 'Investigar', c: 1, t: 'name', icon: 'lens', ty: 'REVELAR', txt: 'Revele o <b>nome</b> de um alvo pelos registros oficiais.' },
+  escrever: { n: 'Escrever o Nome', c: 2, t: 'kill', icon: 'quill', ty: 'CADERNO', kill: 1, txt: 'Mate um alvo com <b>rosto e nome</b> revelados.' },
+  alibi: { n: 'Álibi', c: 1, icon: 'clock', ty: 'DISFARCE', txt: '<b>−2</b> Suspeita.' },
+  cafe: { n: 'Café Forte', c: 0, icon: 'cup', ty: 'RECURSO', txt: '<b>+1</b> Tinta.<br>Compre 1 carta.' },
+  causa: { n: 'Causa Natural', c: 1, icon: 'heart', ty: 'DISFARCE', txt: 'A próxima morte neste turno tem <b>−2</b> Exposição.' },
+  olhos: { n: 'Olhos de Gorrek', c: 2, icon: 'redeye', ty: 'PACTO', rare: 1, exile: 1, txt: 'Revele o nome <b>verdadeiro</b> e o rosto de todos os alvos. <i>Exilar.</i>' },
+  midia: { n: 'Manipular a Mídia', c: 2, icon: 'tv', ty: 'DISFARCE', rare: 1, exile: 1, txt: '<b>−4</b> Suspeita. <i>Exilar.</i>' },
+  comprar: { n: 'Comprar Informação', c: 1, t: 'any', icon: 'coin', ty: 'REVELAR', txt: 'Revele rosto e nome de um alvo. <b>+1</b> Suspeita.' },
+  rastrear: { n: 'Rastrear o Corvo', c: 2, icon: 'feather', ty: 'CAÇADA', rare: 1, txt: 'Ganhe <b>1 fragmento</b> do nome do detetive. <b>+2</b> Suspeita.' },
+  encarar: { n: 'Cara a Cara', c: 2, icon: 'mask', ty: 'CAÇADA', rare: 1, exile: 1, txt: 'Encontre o Corvo e veja seu <b>rosto</b>. <b>+2</b> Suspeita. <i>Exilar.</i>' },
+  sombra: { n: 'Agir nas Sombras', c: 1, icon: 'moon', ty: 'DISFARCE', txt: '<b>Anule</b> a ação do Corvo neste turno.' },
+  pacto: { n: 'Maçã do Pacto', c: 0, icon: 'apple', ty: 'PACTO', txt: '<b>+2</b> Tinta.<br><b>+1</b> Suspeita.' },
+  memoria: { n: 'Memória Fotográfica', c: 2, icon: 'eyes', ty: 'REVELAR', txt: 'Revele o <b>rosto</b> de todos os alvos.' },
+  rasgada: { n: 'Página Rasgada', c: 1, t: 'kill', icon: 'page', ty: 'CADERNO', kill: 1, exile: 1, txt: 'Mate um alvo com rosto e nome revelados. <i>Exilar.</i>' },
+  bode: { n: 'Bode Expiatório', c: 1, icon: 'goat', ty: 'DISFARCE', txt: '<b>−3</b> Suspeita.<br><b>−1</b> Justiça.' },
+  arquivo: { n: 'Arquivo Policial', c: 2, icon: 'folder', ty: 'REVELAR', txt: 'Revele o <b>nome</b> de todos os alvos com rosto já revelado.' },
+};
+const START = ['observar', 'observar', 'observar', 'investigar', 'investigar', 'investigar', 'escrever', 'escrever', 'escrever', 'alibi', 'cafe', 'causa'];
+const POOL = ['olhos', 'olhos', 'midia', 'comprar', 'comprar', 'rastrear', 'rastrear', 'rastrear', 'sombra', 'sombra', 'pacto', 'memoria', 'rasgada', 'rasgada', 'bode', 'arquivo', 'escrever', 'cafe', 'alibi', 'causa', 'observar', 'investigar'];
+
+const INTENTS = [
+  { id: 'vigil', ico: '📹', n: 'Vigilância', txt: 'Cada morte neste turno dá <b>+1 Suspeita</b> extra.' },
+  { id: 'isca', ico: '🎭', n: 'Isca', txt: 'No fim do turno, um <b>agente disfarçado</b> de criminoso entra na cidade.' },
+  { id: 'interrog', ico: '🗣', n: 'Interrogatório', txt: 'No fim do turno: <b>+2 Suspeita</b>.' },
+  { id: 'perfil', ico: '🧠', n: 'Perfil Psicológico', txt: 'Se você matar <b>2 ou mais</b> neste turno: <b>+3 Suspeita</b>.' },
+  { id: 'escolta', ico: '🚓', n: 'Escolta Policial', txt: 'No fim do turno, os criminosos ficam <b>1 turno a menos</b> na cidade.' },
+  { id: 'recomp', ico: '📢', n: 'Recompensa', txt: 'No fim do turno, uma <b>testemunha</b> entra na cidade.' },
+  { id: 'pressao', ico: '⛓', n: 'Pressão', txt: 'No próximo turno você terá <b>−1 Tinta</b>.' },
+];
+
+// ===================== STATE =====================
+const S = {
+  turn: 1, maxTurn: 16, ink: 3, maxInk: 3, susp: 0, maxSusp: 12, just: 0, goal: 15,
+  frags: 0, detFace: false, deck: [], hand: [], disc: [], exile: [], board: [null, null, null, null, null],
+  intent: null, lastIntent: null, cancelled: false, kills: 0, natural: 0, sel: -1, busy: false, over: false,
+  queue: [], inkPenalty: 0, stats: { crim: 0, inno: 0, traps: 0 }, detName: 'Aurélio Kagemori',
+};
+const mkCard = id => ({ id, uid: UID++ });
+
+// ===================== TARGETS =====================
+function makeTarget(kind) {
+  const t = { uid: UID++, kind, look: look(), name: newName(), face: false, nameK: false, tags: [] };
+  if (kind === 'crim' || kind === 'ag') {
+    const [crime, lvl] = kind === 'ag' ? pick(CRIMES.filter(c => c[1] === 3)) : pick(CRIMES);
+    t.crime = crime; t.just = lvl; t.expo = Math.max(0, lvl - 1 + (Math.random() < .4 ? 1 : 0)); t.timer = t.maxT = rnd(3, 4);
+    if (kind === 'crim' && Math.random() < .3) t.tags.push('inf');
+    if (kind === 'ag') { t.alias = newName(); t.expo = 1; if (Math.random() < .5) t.tags.push('inf'); }
+  } else if (kind === 'cid') { t.job = pick(JOBS); t.just = -2; t.expo = 3; t.timer = t.maxT = 2; }
+  else if (kind === 'test') { t.job = pick(JOBS); t.just = -2; t.expo = 3; t.timer = t.maxT = 3; t.tags.push('wit'); }
+  return t;
+}
+function randomArrival() { const r = Math.random(); return makeTarget(r < .58 ? 'crim' : r < .82 ? 'cid' : 'test'); }
+const shownName = t => !t.nameK ? null : (t.kind === 'ag' && t.nameK === 'alias') ? t.alias : t.name;
+const trueType = t => t.kind === 'ag' && t.nameK === 'true';
+
+// ===================== RENDER =====================
+function iconSVG(k) { return `<svg viewBox="0 0 66 66">${ICONS[k]}</svg>`; }
+function cardHTML(c, extra = '') {
+  const d = DEFS[c.id];
+  return `<div class="card ${d.kill ? 'kill' : ''} ${d.rare ? 'rare' : ''} ${extra}" data-uid="${c.uid}">
+    <div class="cost">${d.c}</div><div class="cn">${d.n}</div><div class="art">${iconSVG(d.icon)}</div>
+    <div class="ct">${d.txt}</div><div class="ty">${d.ty}</div></div>`;
+}
+function targetHTML(t, i) {
+  let badge, info;
+  const shownAg = trueType(t);
+  if (t.kind === 'crim' || (t.kind === 'ag' && !shownAg)) { badge = '<span class="badge crim">PROCURADO</span>'; info = `<b>${t.crime}</b>`; }
+  else if (shownAg) { badge = '<span class="badge ag">AGENTE</span>'; info = `<b>Policial infiltrado.</b> Era uma armadilha.`; }
+  else if (t.kind === 'test') { badge = '<span class="badge test">TESTEMUNHA</span>'; info = `${t.job}. <b>Toda morte: +1 Suspeita.</b>`; }
+  else { badge = '<span class="badge cid">CIDADÃO</span>'; info = `${t.job}. Inocente.`; }
+  info += '<br>' + t.tags.filter(x => x === 'inf').map(() => '<span class="tag inf">📜 INFORMANTE</span>').join('');
+  const nm = shownName(t);
+  const timer = Array.from({ length: t.maxT }, (_, k) => `<i class="${k < t.timer ? '' : 'off'}"></i>`).join('');
+  const j = shownAg ? 0 : t.just;
+  return `<div class="tcard" data-i="${i}"><div class="por">${portrait(t.look, !t.face)}${badge}<div class="timer">${timer}</div></div>
+    <div class="nameplate ${nm ? (t.kind === 'ag' && t.nameK === 'alias' ? 'alias' : '') : 'unk'}">${nm || 'NOME ???'}</div>
+    <div class="info">${info}</div>
+    <div class="stats"><div class="sj"><small>JUSTIÇA</small>${j > 0 ? '+' : ''}${j}</div><div class="se"><small>EXPOSIÇÃO</small>${t.expo}</div></div></div>`;
+}
+function renderBoard() {
+  const b = $('board'); b.innerHTML = '';
+  S.board.forEach((t, i) => { const s = document.createElement('div'); s.className = 'slot'; if (t) s.innerHTML = targetHTML(t, i); b.appendChild(s); t && (t.el = s.firstChild); });
+  updateTargeting();
+}
+function renderHand() {
+  const h = $('hand'); h.innerHTML = '';
+  const n = S.hand.length, spread = Math.min(150, 760 / Math.max(1, n));
+  S.hand.forEach((c, i) => {
+    h.insertAdjacentHTML('beforeend', cardHTML(c));
+    const el = h.lastElementChild; const off = i - (n - 1) / 2;
+    const base = `translateX(${off * spread}px) translateY(${Math.abs(off) * 8}px) rotate(${off * 4}deg)`;
+    el.style.transform = base; el.style.zIndex = 10 + i;
+    if (DEFS[c.id].c > S.ink) el.classList.add('poor');
+    if (S.sel === i) { el.classList.add('sel'); el.style.transform = `translateX(${off * spread}px) translateY(-60px) scale(1.08)`; }
+    el.onmouseenter = () => { if (S.sel !== i) { el.style.transform = `translateX(${off * spread}px) translateY(-46px) scale(1.12)`; Snd.hover(); } };
+    el.onmouseleave = () => { if (S.sel !== i) el.style.transform = base; };
+    el.onclick = e => { e.stopPropagation(); clickCard(i, el); };
+  });
+}
+function renderTop() {
+  $('turnV').textContent = S.turn; $('turnSub').textContent = `de ${S.maxTurn}`;
+  $('suspPips').innerHTML = Array.from({ length: S.maxSusp }, (_, i) => `<div class="pip ${i < S.susp ? 's' : ''}"></div>`).join('');
+  $('suspPips').classList.toggle('danger', S.susp >= S.maxSusp - 3);
+  $('justPips').innerHTML = Array.from({ length: S.goal }, (_, i) => `<div class="pip ${i < S.just ? 'j' : ''}"></div>`).join('');
+  $('suspV').textContent = S.susp; $('justV').textContent = S.just;
+  $('inks').innerHTML = Array.from({ length: Math.max(S.maxInk, S.ink) }, (_, i) => `<div class="inkorb ${i < S.ink ? '' : 'used'}"></div>`).join('');
+  $('inkLbl').textContent = `TINTA ${S.ink}/${S.maxInk}`;
+  $('drawN').textContent = S.deck.length; $('discN').textContent = S.disc.length; $('exileN').textContent = `exiladas: ${S.exile.length}`;
+  // detective
+  $('frags').innerHTML = [0, 1, 2].map(i => `<div class="frag ${i < S.frags ? 'on' : ''}">✦</div>`).join('') + `<div class="frag ${S.detFace ? 'on' : ''}" title="rosto">☺</div>`;
+  const nm = S.detName, parts = nm.length;
+  const shown = [...nm].map((ch, i) => ch === ' ' ? ' ' : (S.frags >= 3 || (S.frags >= 1 && i % 3 === 0) || (S.frags >= 2 && i % 3 === 1)) ? ch : '_').join('');
+  $('detReal').textContent = shown;
+  $('detPortrait').innerHTML = detSVG(S.detFace);
+  $('detHint').innerHTML = S.frags >= 3 && S.detFace ? '<b style="color:#ff6b7a">Ele está exposto. Escreva o nome dele.</b>' : `Fragmentos: ${S.frags}/3 · Rosto: ${S.detFace ? 'visto' : 'desconhecido'}`;
+  // intent
+  const it = S.intent;
+  if (it) { $('intIco').textContent = it.ico; $('intName').textContent = it.n; $('intText').innerHTML = it.txt; }
+  $('intent').classList.toggle('cancel', S.cancelled);
+}
+function renderAll() { renderTop(); renderBoard(); renderHand(); }
+
+// ===================== TARGETING =====================
+function validTarget(def, t) {
+  if (!t || t.dying) return false;
+  switch (def.t) {
+    case 'face': return !t.face;
+    case 'name': return !t.nameK;
+    case 'any': return !t.face || !t.nameK;
+    case 'kill': return t.face && !!t.nameK;
+  }
+  return false;
+}
+const detTargetable = def => def.t === 'kill' && S.frags >= 3 && S.detFace;
+function updateTargeting() {
+  const sel = S.sel >= 0 ? DEFS[S.hand[S.sel].id] : null;
+  document.body.classList.toggle('targeting', !!sel);
+  document.querySelectorAll('.tcard').forEach(el => { const t = S.board[+el.dataset.i]; el.classList.toggle('valid', !!sel && validTarget(sel, t)); });
+  $('detPanel').classList.toggle('targetable', !!sel && detTargetable(sel));
+}
+function clickCard(i, el) {
+  if (S.busy || S.over) return;
+  const c = S.hand[i], d = DEFS[c.id];
+  if (S.sel === i) { S.sel = -1; renderHand(); updateTargeting(); return; }
+  if (d.c > S.ink) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); Snd.bad(); say(pick(['Sem tinta, humano.', 'Você não tem tinta pra isso.'])); return; }
+  if (d.t) {
+    const any = S.board.some(t => validTarget(d, t)) || detTargetable(d);
+    if (!any) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); Snd.bad(); say(noTargetMsg(d)); return; }
+    S.sel = i; Snd.card(); renderHand(); updateTargeting(); return;
+  }
+  playCard(i, null);
+}
+function noTargetMsg(d) {
+  if (d.t === 'kill') return 'Ninguém aqui tem rosto e nome revelados. Observe e investigue primeiro.';
+  if (d.t === 'face') return 'Você já viu o rosto de todos.';
+  if (d.t === 'name') return 'Você já sabe o nome de todos.';
+  return 'Não há alvo para isso.';
+}
+$('board').addEventListener('click', e => {
+  const el = e.target.closest('.tcard'); if (!el || S.sel < 0 || S.busy) return;
+  const t = S.board[+el.dataset.i]; const d = DEFS[S.hand[S.sel].id];
+  if (validTarget(d, t)) playCard(S.sel, t);
+});
+$('detPanel').addEventListener('click', () => { if (S.sel >= 0 && detTargetable(DEFS[S.hand[S.sel].id]) && !S.busy) playCard(S.sel, 'det'); });
+addEventListener('contextmenu', e => { e.preventDefault(); if (S.sel >= 0) { S.sel = -1; renderHand(); updateTargeting(); } });
+addEventListener('keydown', e => { if (e.key === 'Escape' && S.sel >= 0) { S.sel = -1; renderHand(); updateTargeting(); } if (e.key === ' ' && !S.busy && !S.over && document.querySelectorAll('.ov:not(.hidden)').length === 0) { e.preventDefault(); endTurn(); } });
+
+// ===================== EFFECTS =====================
+function floatAt(el, text, color) {
+  const r = el.getBoundingClientRect(); const f = document.createElement('div'); f.className = 'float'; f.textContent = text; f.style.color = color;
+  f.style.left = (r.left + r.width / 2) + 'px'; f.style.top = (r.top + r.height / 3) + 'px'; document.body.appendChild(f); setTimeout(() => f.remove(), 1700);
+}
+function addSusp(v, el) {
+  if (!v) return; S.susp = Math.max(0, Math.min(S.maxSusp, S.susp + v));
+  floatAt(el || $('meters'), (v > 0 ? '+' : '') + v + ' Suspeita', v > 0 ? '#ff5a6a' : '#8fd0ff');
+  if (v > 0) { $('flash').style.opacity = .7; setTimeout(() => $('flash').style.opacity = 0, 180); }
+  renderTop();
+}
+function addJust(v, el) { S.just = Math.max(0, S.just + v); floatAt(el || $('meters'), (v > 0 ? '+' : '') + v + ' Justiça', v > 0 ? '#f0cd72' : '#aaa'); renderTop(); }
+function revealFace(t) { if (t.face) return; t.face = true; }
+function revealName(t, truth) { t.nameK = (t.kind === 'ag' && !truth) ? 'alias' : 'true'; }
+function nbWrite(name, cls = '') { $('nbList').insertAdjacentHTML('beforeend', `<div class="${cls}">${name}${cls === 'x' ? ' ✝' : ''}</div>`); const l = $('nbList'); while (l.children.length > 11) l.firstChild.remove(); }
+
+let speechTO;
+function say(text, ms = 4200, mood = 0) {
+  $('speechT').textContent = text; $('speech').classList.add('on');
+  $('gPortrait').innerHTML = gorrekSVG(mood); const g = $('gPortrait'); g.classList.remove('talk'); void g.offsetWidth; g.classList.add('talk');
+  clearTimeout(speechTO); speechTO = setTimeout(() => $('speech').classList.remove('on'), ms);
+}
+
+async function playCard(i, target) {
+  const c = S.hand[i], d = DEFS[c.id];
+  S.busy = true; S.sel = -1; S.ink -= d.c;
+  const el = document.querySelector(`.card[data-uid="${c.uid}"]`);
+  if (el) { el.classList.add('played'); el.style.transform += ' translateY(-260px) scale(.6)'; }
+  Snd.card();
+  S.hand.splice(i, 1); (d.exile ? S.exile : S.disc).push(c);
+  updateTargeting(); await sleep(250);
+  await EFFECT[c.id](target);
+  S.busy = false;
+  if (!S.over) { renderAll(); checkEnd(); }
+}
+const tEl = t => document.querySelector(`.tcard[data-i="${S.board.indexOf(t)}"]`) || $('board');
+const EFFECT = {
+  async observar(t) { revealFace(t); Snd.reveal(); renderBoard(); tEl(t).classList.add('flip'); },
+  async investigar(t) {
+    revealName(t, false); Snd.write(); renderBoard();
+    if (t.kind === 'ag' && Math.random() < .35) say('Hm... esse registro tem cheiro de coisa forjada. Hehe.');
+  },
+  async escrever(t) { await killTarget(t); },
+  async rasgada(t) { await killTarget(t); },
+  async alibi() { addSusp(-2, $('meters')); Snd.good(); },
+  async cafe() { S.ink += 1; drawCards(1); Snd.draw(); },
+  async causa() { S.natural++; say('A próxima morte vai parecer muito... natural.'); Snd.good(); },
+  async olhos() {
+    for (const t of S.board) if (t) { revealFace(t); revealName(t, true); }
+    Snd.reveal(); Snd.laugh(); say('Agora você vê o que eu vejo. Nomes verdadeiros, sempre.', 4500, 1);
+    $('flash').style.opacity = 1; setTimeout(() => $('flash').style.opacity = 0, 400); renderBoard();
+    if (S.board.some(t => t && t.kind === 'ag')) setTimeout(() => say('Olha só, um policial fantasiado de bandido. Que fofo.'), 2500);
+  },
+  async midia() { addSusp(-4); Snd.good(); say('A TV agora fala de qualquer outra coisa. Humanos esquecem rápido.'); },
+  async comprar(t) { revealFace(t); revealName(t, false); Snd.reveal(); renderBoard(); tEl(t).classList.add('flip'); addSusp(1, tEl(t)); },
+  async rastrear() {
+    S.frags = Math.min(3, S.frags + 1); Snd.good(); addSusp(2);
+    say(S.frags >= 3 ? `O nome dele... ${S.detName}. Agora só falta o rosto.` : 'Mais um pedaço do nome do Corvo. Hehe.', 4500, 1);
+  },
+  async encarar() {
+    S.detFace = true; addSusp(2); Snd.reveal();
+    say(S.frags >= 3 ? 'Rosto e nome. O Corvo é seu, humano.' : 'Você viu o rosto dele. Agora descubra o nome completo.', 4500, 1);
+  },
+  async sombra() { S.cancelled = true; Snd.good(); say('O Corvo vai olhar pro lado errado neste turno.'); },
+  async pacto() { S.ink += 2; addSusp(1); Snd.laugh(); say('Uma maçã! Crunch. Toma, mais tinta.', 3500, 1); },
+  async memoria() { for (const t of S.board) if (t) revealFace(t); Snd.reveal(); renderBoard(); },
+  async bode() { addSusp(-3); addJust(-1); Snd.bad(); say('Alguém vai levar a culpa no seu lugar. Que coisa feia. Hehe.'); },
+  async arquivo() { let n = 0; for (const t of S.board) if (t && t.face && !t.nameK) { revealName(t, false); n++; } Snd.write(); renderBoard(); if (!n) say('Arquivo vazio... nenhum rosto conhecido sem nome.'); },
+};
+
+async function killTarget(t) {
+  if (t === 'det') {
+    nbWrite(S.detName, 'x'); Snd.write(); await sleep(900); Snd.heart();
+    say('O CORVO! HAHAHAHA! Você é mesmo o humano mais divertido que eu já vi!', 6000, 1); Snd.laugh();
+    await sleep(1800); endGame('det'); return;
+  }
+  const el = tEl(t); const name = shownName(t);
+  Snd.write(); nbWrite(name, t.kind === 'ag' && t.nameK === 'alias' ? 'fail' : 'x'); await sleep(800);
+  if (t.kind === 'ag' && t.nameK === 'alias') {
+    S.stats.traps++; revealName(t, true); renderBoard(); Snd.bad();
+    say('Nada aconteceu... o nome era falso. Era uma armadilha do Corvo!', 5000);
+    addSusp(3, tEl(t)); return;
+  }
+  // real death
+  t.dying = true; Snd.heart();
+  el.classList.add('dying');
+  el.insertAdjacentHTML('beforeend', `<svg class="splat" viewBox="0 0 160 318"><g fill="#8a0010" fill-opacity=".85"><circle cx="80" cy="90" r="38"/><circle cx="40" cy="60" r="14"/><circle cx="128" cy="120" r="18"/><circle cx="60" cy="140" r="10"/><circle cx="110" cy="50" r="9"/><path d="M70 120 Q72 200 66 240 L76 240 Q80 190 86 120Z"/></g><text x="80" y="104" text-anchor="middle" font-size="44" fill="#fff" font-family="Cinzel" font-weight="900">✝</text></svg>`);
+  const witnesses = S.board.filter(o => o && o !== t && o.kind === 'test' && !o.dying).length;
+  let expo = t.expo + witnesses + (S.intent.id === 'vigil' && !S.cancelled ? 1 : 0);
+  if (S.natural > 0) { S.natural--; expo = Math.max(0, expo - 2); }
+  S.kills++;
+  await sleep(500);
+  if (t.kind === 'ag') { addSusp(expo + 1, el); say('Um policial morto. O Corvo vai levar isso pro lado pessoal.'); }
+  else {
+    addJust(t.just, el); if (expo) setTimeout(() => addSusp(expo, el), 350);
+    if (t.kind === 'crim') { S.stats.crim++; say(pick(['Mais um. Hehehe.', 'Ataque cardíaco. Clássico.', 'O mundo agradece... ou não.', 'Você tem jeito pra coisa.']), 3500, 1); }
+    else { S.stats.inno++; say(pick(['Esse aí não tinha feito nada... HEHEHE.', 'Um inocente? Você me surpreende.']), 4000, 1); }
+  }
+  if (t.tags.includes('inf') && S.frags < 3) { S.frags++; setTimeout(() => { floatAt($('detPanel'), '+1 fragmento do nome', '#d9b25a'); renderTop(); }, 700); }
+  await sleep(900);
+  S.board[S.board.indexOf(t)] = null; renderBoard();
+}
+
+// ===================== DECK =====================
+function drawCards(n) {
+  for (let k = 0; k < n; k++) {
+    if (!S.deck.length) { if (!S.disc.length) break; S.deck = shuffle(S.disc); S.disc = []; }
+    S.hand.push(S.deck.pop());
+  }
+}
+
+// ===================== TURN FLOW =====================
+function chooseIntent() {
+  let opts = INTENTS.filter(i => i !== S.lastIntent);
+  if (S.turn <= 2) opts = opts.filter(i => ['interrog', 'vigil', 'recomp'].includes(i.id));
+  S.intent = pick(opts); S.lastIntent = S.intent; S.cancelled = false;
+}
+async function startTurn() {
+  S.kills = 0; S.natural = 0;
+  S.ink = S.maxInk - S.inkPenalty; S.inkPenalty = 0;
+  chooseIntent(); drawCards(5); Snd.turn();
+  renderAll();
+  const hand = $('hand'); [...hand.children].forEach((el, i) => { el.animate([{ transform: 'translateY(300px)', opacity: 0 }, { transform: el.style.transform, opacity: 1 }], { duration: 400, delay: i * 70, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' }); });
+  $('endBtn').disabled = false;
+}
+async function endTurn() {
+  if (S.busy || S.over) return; S.busy = true; S.sel = -1; $('endBtn').disabled = true;
+  S.disc.push(...S.hand); S.hand = []; renderHand(); updateTargeting();
+  const it = S.intent, on = !S.cancelled;
+  if (on) {
+    if (it.id === 'interrog') { addSusp(2); say('O Corvo interrogou meio mundo. Seu nome apareceu na conversa...'); await sleep(900); }
+    if (it.id === 'perfil' && S.kills >= 2) { addSusp(3); say('Duas mortes no mesmo dia? O perfil dele te descreve bem demais.'); await sleep(900); }
+    if (it.id === 'escolta') for (const t of S.board) if (t && (t.kind === 'crim' || t.kind === 'ag')) t.timer--;
+    if (it.id === 'isca') S.queue.push(makeTarget('ag'));
+    if (it.id === 'recomp') S.queue.push(makeTarget('test'));
+    if (it.id === 'pressao') S.inkPenalty = 1;
+  }
+  if (S.kills === 0 && S.susp > 0) { addSusp(-1); await sleep(400); }
+  if (S.turn >= 8 && S.turn % 2 === 0) { addSusp(1, $('intent')); floatAt($('intent'), 'A investigação avança', '#9ab0ff'); await sleep(700); }
+  if (checkEnd()) return;
+  // timers
+  for (let i = 0; i < 5; i++) { const t = S.board[i]; if (!t) continue; t.timer--; }
+  renderBoard();
+  const leaving = S.board.map((t, i) => t && t.timer <= 0 ? i : -1).filter(i => i >= 0);
+  if (leaving.length) {
+    leaving.forEach(i => { const el = document.querySelector(`.tcard[data-i="${i}"]`); el && el.classList.add('leaving'); });
+    const fled = leaving.filter(i => S.board[i].kind === 'crim').length;
+    if (fled && Math.random() < .6) say(fled > 1 ? 'Vários criminosos fugiram da cidade. Que desperdício.' : 'Esse criminoso fugiu. Você foi lento, humano.');
+    await sleep(700); leaving.forEach(i => S.board[i] = null);
+  }
+  refill(); renderBoard(); await sleep(400);
+  S.turn++;
+  if (S.turn > S.maxTurn) { endGame('time'); return; }
+  if ((S.turn - 1) % 3 === 0) { await bargain(); }
+  if (S.turn === 6 || S.turn === 11) { S.maxInk++; say('Gorrek te deu mais tinta. Escreva mais, escreva mais. Hehe.', 4000, 1); }
+  if (S.turn === S.maxTurn) say('Último turno. O Corvo vai fechar o caso amanhã.', 5000);
+  S.busy = false; await startTurn();
+}
+function refill() {
+  for (let i = 0; i < 5; i++) if (!S.board[i]) S.board[i] = S.queue.length ? S.queue.shift() : randomArrival();
+  if (S.board.filter(t => t.kind === 'crim' || t.kind === 'ag').length < 2) { const i = S.board.findIndex(t => t.kind === 'cid'); if (i >= 0) S.board[i] = makeTarget('crim'); }
+}
+function bargain() {
+  return new Promise(res => {
+    const pool = shuffle([...POOL]); const offer = [];
+    if (S.frags >= 2 && !S.detFace && ![...S.deck, ...S.disc, ...S.hand, ...S.exile].some(c => c.id === 'encarar')) offer.push('encarar');
+    for (const id of pool) { if (offer.length >= 3) break; if (!offer.includes(id)) offer.push(id); }
+    $('bargainG').innerHTML = gorrekSVG(1);
+    $('bargainRow').innerHTML = offer.map(id => cardHTML(mkCard(id))).join('');
+    $('bargainTxt').textContent = pick(['Escolha uma carta para seu baralho. Eu cobro em maçãs. Hehe.', 'Um presentinho de shinigami. Escolha com cuidado.', 'Você está ficando bom nisso. Mais uma carta?']);
+    $('bargain').classList.remove('hidden'); Snd.laugh();
+    [...$('bargainRow').children].forEach((el, k) => el.onclick = () => { S.disc.push(mkCard(offer[k])); Snd.good(); close(); });
+    $('skipBargain').onclick = () => { S.susp = Math.max(0, S.susp - 1); close(); };
+    function close() { $('bargain').classList.add('hidden'); renderTop(); res(); }
+  });
+}
+function checkEnd() {
+  if (S.over) return true;
+  if (S.susp >= S.maxSusp) { endGame('susp'); return true; }
+  if (S.just >= S.goal) { endGame('just'); return true; }
+  return false;
+}
+function endGame(type) {
+  if (S.over) return; S.over = true; S.busy = true;
+  const T = {
+    just: ['Novo Deus', 'A cidade nunca esteve tão silenciosa. Os criminosos têm medo de sair de casa, e o Corvo não tem uma prova sequer.', true],
+    det: ['Xeque-mate', `${S.detName}, o detetive conhecido como Corvo, morreu de ataque cardíaco em seu escritório. Ninguém mais sabe por onde começar.`, true],
+    susp: ['Capturado', 'O Corvo juntou as peças. Batem à sua porta antes do amanhecer. Gorrek ri, caneta na mão, já escrevendo o seu nome.', false],
+    time: ['Caso Encerrado', 'Dezesseis dias se passaram. O Corvo apresentou o relatório final, e o seu nome está nele.', false],
+  }[type];
+  setTimeout(() => {
+    $('endTitle').textContent = T[0]; $('endTitle').style.color = T[2] ? '#f4f0f8' : '#ff3a4a'; $('endText').textContent = T[1];
+    $('endArt').innerHTML = T[2] ? gorrekSVG(1) : detSVG(true);
+    $('endStats').innerHTML = `Turno ${Math.min(S.turn, S.maxTurn)} · Justiça ${S.just} · Criminosos ${S.stats.crim} · Inocentes ${S.stats.inno} · Armadilhas caídas ${S.stats.traps} · Suspeita final ${S.susp}`;
+    $('end').classList.remove('hidden'); T[2] ? Snd.good() : (Snd.heart(), Snd.laugh());
+  }, 900);
+}
+
+// ===================== MISC UI =====================
+$('endBtn').onclick = () => endTurn();
+$('drawPile').onclick = () => showDeck('Baralho (ordem escondida)', shuffle([...S.deck]));
+$('discPile').onclick = () => showDeck('Descarte e exiladas', [...S.disc, ...S.exile]);
+function showDeck(title, cards) { $('dvTitle').textContent = `${title} · ${cards.length}`; $('dvGrid').innerHTML = cards.map(c => cardHTML(c)).join('') || '<p style="color:#888">vazio</p>'; $('deckView').classList.remove('hidden'); }
+$('dvClose').onclick = () => $('deckView').classList.add('hidden');
+$('rulesBtn').onclick = $('rulesBtn2').onclick = () => $('rules').classList.remove('hidden');
+$('closeRules').onclick = () => $('rules').classList.add('hidden');
+$('titleArt').innerHTML = gorrekSVG(1);
+$('gPortrait').innerHTML = gorrekSVG(0);
+
+$('playBtn').onclick = async () => {
+  Snd.init(); $('title').classList.add('hidden');
+  S.deck = shuffle(START.map(mkCard));
+  S.board = [makeTarget('crim'), makeTarget('cid'), makeTarget('crim'), makeTarget('test'), makeTarget('crim')];
+  shuffle(S.board);
+  await startTurn();
+  say('Hehehe... você pegou meu caderno. Rosto e nome, humano: é só disso que você precisa.', 5500, 1);
+  setTimeout(() => say('Use Observar e Investigar num procurado, depois Escrever o Nome. Mas cuidado com a Suspeita.', 6500), 6000);
+};
+window.__S = S;
+</script>
+
+<!-- ===================================================================== -->
+<!--                        MODO EM GRUPO (ONLINE)                          -->
+<!-- ===================================================================== -->
+<style>
+.gov{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(20,6,30,.85),rgba(0,0,0,.97))}
+.gbox{width:640px;max-width:94vw;max-height:92vh;overflow:auto;background:linear-gradient(180deg,#140f1c,#0b0910);border:1px solid #3a2c50;border-radius:14px;padding:30px 36px;box-shadow:0 30px 80px #000;text-align:center}
+.gbox h2{font-family:'UnifrakturMaguntia';font-weight:400;font-size:56px;color:#f2ecff;text-shadow:0 0 24px rgba(140,80,255,.7)}
+.gbox .gsub{font-family:'Cinzel';letter-spacing:6px;color:#a89cc8;font-size:14px;margin-bottom:18px}
+.gbox p{color:#bdb5d0;font-size:16px;line-height:1.45}
+.gin{width:100%;font-family:'Rajdhani';font-size:20px;font-weight:600;padding:12px 14px;border-radius:8px;border:1px solid #4a3a66;background:#0a0810;color:#fff;outline:none;text-align:center}
+.gin:focus{border-color:#a77aff;box-shadow:0 0 14px rgba(160,110,255,.4)}
+.grow{display:flex;gap:10px;margin-top:12px}
+.gbtn{font-family:'Cinzel';font-weight:700;font-size:16px;letter-spacing:3px;color:#fff;background:linear-gradient(180deg,#5b2aa8,#2a0f5a);border:1px solid #a77aff;border-radius:8px;padding:12px 18px;cursor:pointer;transition:.15s;white-space:nowrap}
+.gbtn:hover{filter:brightness(1.25)}
+.gbtn:disabled{filter:grayscale(1);opacity:.45;cursor:default}
+.gbtn.red{background:linear-gradient(180deg,#d4141f,#7c0910);border-color:#ff5a5a}
+.gbtn.ghost{background:transparent;border-color:#5a4a70;color:#c8bde0}
+.gbtn.green{background:linear-gradient(180deg,#1f9a52,#0b4a26);border-color:#6ae39a}
+.gmsg{min-height:22px;margin-top:10px;color:#ff8a9a;font-weight:600}
+.gsep{margin:18px 0 8px;color:#6a5f80;font-size:12px;letter-spacing:4px}
+#gCode{font-family:'Cinzel';font-weight:900;font-size:64px;letter-spacing:14px;color:#fff;text-shadow:0 0 30px rgba(160,110,255,.8)}
+#gList{list-style:none;margin:14px 0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#gList li{background:#1c1428;border:1px solid #3a2c50;border-radius:20px;padding:6px 14px;font-weight:700}
+#gList li.bot{opacity:.55;font-weight:500}
+.gsel{font-family:'Rajdhani';font-size:17px;padding:8px;border-radius:6px;background:#0a0810;color:#fff;border:1px solid #4a3a66}
+.grules{text-align:left;margin-top:16px;background:#0d0a12;border:1px solid #2a2038;border-radius:10px;padding:14px 18px}
+.grules li{color:#bdb5d0;font-size:15px;margin:4px 0 4px 18px;line-height:1.35}
+.grules b{color:#fff}
+
+#gStage{position:fixed;left:50%;top:50%;width:1440px;height:860px;transform-origin:center;z-index:250;display:none}
+#gStage.on{display:block}
+#gBack{position:fixed;inset:0;z-index:249;background:radial-gradient(ellipse at 50% 40%,#1a0f24,#050407 75%);display:none}
+#gBack.on{display:block}
+#gBack.night{background:radial-gradient(ellipse at 50% 30%,#0a1028,#020206 75%)}
+#gTop{position:absolute;left:20px;right:20px;top:16px;height:92px;display:flex;gap:16px}
+#gPhase{flex:1;padding:12px 20px;display:flex;align-items:center;gap:18px}
+#gPhase .pi{font-size:44px;width:64px;text-align:center}
+#gPhase .pn{font-family:'Cinzel';font-weight:900;font-size:28px;letter-spacing:3px}
+#gPhase .pt{color:#b9b2c8;font-size:16px}
+#gTimer{width:130px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#gTimer .tv{font-family:'Cinzel';font-weight:900;font-size:36px}
+#gTimer .tl{font-size:11px;letter-spacing:3px;color:#8d87a0}
+#gRound{width:120px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#gRound .tv{font-family:'Cinzel';font-weight:900;font-size:34px}
+#gLeft{position:absolute;left:20px;top:124px;width:300px;bottom:20px;display:flex;flex-direction:column;gap:14px}
+#gMe{padding:14px;text-align:center}
+#gMe .rl{font-family:'Cinzel';font-weight:900;font-size:24px;letter-spacing:3px}
+#gMe .rl.esc{color:#ff4a5e;text-shadow:0 0 14px rgba(255,40,60,.7)}
+#gMe .rl.cid{color:#8fd0ff}
+#gMe .rd{font-size:14px;color:#a8a0bc;margin-top:4px;line-height:1.3}
+#gMe .myname{margin-top:10px;background:var(--paper);color:#141014;border-radius:6px;padding:6px;font-family:'Reenie Beanie';font-size:30px}
+#gMe .mnl{font-size:11px;letter-spacing:3px;color:#8d87a0;margin-top:8px}
+#gKnown{flex:1;background:var(--paper);color:#151015;border-radius:6px;padding:12px 12px 10px 30px;position:relative;overflow:auto;
+ background-image:repeating-linear-gradient(180deg,transparent 0,transparent 29px,rgba(60,60,120,.25) 29px,rgba(60,60,120,.25) 30px);box-shadow:0 0 0 5px #0b0b0d}
+#gKnown::before{content:'';position:absolute;left:22px;top:0;bottom:0;width:1px;background:rgba(200,40,40,.4)}
+#gKnown h4{font-family:'UnifrakturMaguntia';font-weight:400;font-size:22px}
+#gKnown .kn{font-family:'Reenie Beanie';font-size:24px;line-height:30px}
+#gKnown .kn small{font-family:'Rajdhani';font-size:12px;color:#6a6050}
+#gGrid{position:absolute;left:340px;right:400px;top:124px;height:500px;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-content:flex-start}
+.gp{width:130px;height:222px;border-radius:10px;background:linear-gradient(180deg,#17131d,#0c0a10);border:1px solid #2c2634;position:relative;overflow:hidden;box-shadow:0 8px 20px #000;transition:transform .15s,box-shadow .15s}
+.gp .gpp{height:124px}
+.gp .gpp svg{width:100%;height:100%;display:block}
+.gp .gnk{font-weight:700;font-size:16px;text-align:center;padding:5px 4px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gp .grn{margin:3px 6px;background:var(--paper);color:#141014;font-family:'Reenie Beanie';font-size:21px;text-align:center;border-radius:3px;white-space:nowrap;overflow:hidden;height:26px}
+.gp .grn.unk{background:#141118;color:#5d5568;font-family:'Rajdhani';font-size:13px;letter-spacing:2px;line-height:26px}
+.gp .grl{position:absolute;left:6px;top:6px;font-size:10px;font-weight:700;letter-spacing:2px;padding:2px 6px;border-radius:3px;background:#000b}
+.grl.esc{color:#ff5a6a;border:1px solid #ff5a6a88}.grl.cid{color:#8fd0ff;border:1px solid #8fd0ff66}
+.gp .gdone{position:absolute;right:6px;top:6px;width:22px;height:22px;border-radius:50%;background:#1f9a52;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;box-shadow:0 0 8px #1f9a52}
+.gp .gvotes{position:absolute;right:6px;top:104px;background:#c8142a;color:#fff;font-weight:900;border-radius:12px;padding:1px 9px;font-size:15px;box-shadow:0 0 10px #c8142a}
+.gp .gyou{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:10px;letter-spacing:3px;color:#a77aff;padding:2px}
+.gp.me{border-color:#6a4aa0}
+.gp.dead{filter:grayscale(1) brightness(.5)}
+.gp.dead::after{content:attr(data-st);position:absolute;left:50%;top:52px;transform:translateX(-50%) rotate(-12deg);font-family:'Cinzel';font-weight:900;font-size:20px;color:#ff4a5e;border:2px solid #ff4a5e;padding:2px 8px;background:#000a;white-space:nowrap}
+.gp.tg{cursor:pointer;box-shadow:0 0 0 2px #ff3048,0 0 24px rgba(255,40,60,.6)}
+.gp.tg:hover{transform:translateY(-6px)}
+.gp.picked{box-shadow:0 0 0 3px #ffd36a,0 0 30px rgba(255,210,100,.8)}
+#gRight{position:absolute;right:20px;top:124px;width:370px;bottom:20px;display:flex;flex-direction:column}
+#gLog{flex:1;overflow:auto;padding:12px 14px;font-size:15px;line-height:1.35}
+#gLog div{margin-bottom:6px}
+#gLog .pv{color:#ffd77a}
+#gLog .pub{color:#e9e5f0}
+#gLog .big{color:#ff6b7a;font-weight:700}
+#gLog .ch b{color:#c8a8ff}
+#gLog .ch.es b{color:#ff6b7a}
+#gLog .ch.es{color:#ffb0b8}
+#gChatRow{display:flex;gap:8px;margin-top:10px}
+#gChat{flex:1;font-family:'Rajdhani';font-size:16px;padding:10px;border-radius:8px;border:1px solid #3a2c50;background:#0a0810;color:#fff;outline:none}
+#gAct{position:absolute;left:340px;right:400px;bottom:6px;height:214px;display:flex;gap:16px;align-items:flex-end;justify-content:center}
+#gPrompt{position:absolute;left:340px;right:400px;top:600px;text-align:center;font-size:17px;color:#ffd0d6;font-weight:600;text-shadow:0 0 8px #000}
+#gHand{display:flex;gap:12px;align-items:flex-end}
+#gHand .card{position:relative;left:auto;margin:0;bottom:auto;transform:none}
+#gHand .card:hover{transform:translateY(-14px)}
+#gHand .card.sel{transform:translateY(-22px)}
+#gBtns{display:flex;flex-direction:column;gap:10px;margin-bottom:20px}
+#gBanner{position:fixed;inset:0;z-index:400;display:flex;align-items:center;justify-content:center;flex-direction:column;background:rgba(0,0,0,.75);pointer-events:none;opacity:0;transition:opacity .4s}
+#gBanner.on{opacity:1}
+#gBanner .bt{font-family:'UnifrakturMaguntia';font-size:90px;color:#fff;text-shadow:0 0 30px rgba(200,10,25,.9)}
+#gBanner .bx{font-size:24px;color:#e0d8ee;margin-top:6px;max-width:800px;text-align:center}
+#gEnd{text-align:center}
+#gEnd h2{font-size:70px}
+#gEndList{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0}
+#gEndList span{padding:5px 12px;border-radius:16px;background:#1c1428;border:1px solid #3a2c50;font-weight:700}
+#gEndList span.esc{border-color:#ff5a6a;color:#ff8a9a}
+#gExit{position:absolute;right:20px;top:-6px;font-size:12px;letter-spacing:2px;color:#6a6080;cursor:pointer;background:none;border:none;font-family:'Rajdhani'}
+#gExit:hover{color:#fff}
+</style>
+
+<div id="gStartOv" class="gov hidden"><div class="gbox">
+  <h2>Caderno Negro</h2>
+  <div class="gsub">MODO EM GRUPO · 4 A 10 JOGADORES</div>
+  <input id="gNick" class="gin" maxlength="14" placeholder="Seu apelido" autocomplete="off">
+  <div class="grow"><button class="gbtn" id="gCreate" style="flex:1">CRIAR SALA</button></div>
+  <div class="gsep">OU ENTRE NA SALA DE UM AMIGO</div>
+  <div class="grow"><input id="gCodeIn" class="gin" maxlength="5" placeholder="CÓDIGO" style="text-transform:uppercase;letter-spacing:8px"><button class="gbtn" id="gJoin">ENTRAR</button></div>
+  <div class="gmsg" id="gMsg"></div>
+  <div class="grules"><ul>
+    <li>Um ou dois jogadores são secretamente <b>Escritores</b>, com o caderno. Os outros são <b>Cidadãos</b>.</li>
+    <li>Todo mundo tem um <b>nome verdadeiro secreto</b>. O Escritor só consegue matar quem ele sabe o nome.</li>
+    <li><b>Cartas</b>: cada um joga 1 carta em segredo (Espiar, Proteger, Novo Nome, Vigiar, Investigar).</li>
+    <li><b>Noite</b>: o Escritor escreve um nome. <b>Dia</b>: conversem e votem em quem prender.</li>
+    <li>Cidadãos vencem prendendo todos os Escritores. Escritores vencem quando forem tantos quanto os Cidadãos vivos.</li>
+  </ul></div>
+  <div class="grow" style="justify-content:center"><button class="gbtn ghost" id="gBots">TESTAR SOZINHO COM BOTS</button><button class="gbtn ghost" id="gBackTitle">VOLTAR</button></div>
+</div></div>
+
+<div id="gLobbyOv" class="gov hidden"><div class="gbox">
+  <div class="gsub">CÓDIGO DA SALA</div>
+  <div id="gCode">-----</div>
+  <div id="gInvite" class="grow"><input id="gLink" class="gin" readonly style="font-size:14px"><button class="gbtn ghost" id="gCopy">COPIAR</button><a class="gbtn green" id="gZap" target="_blank" style="text-decoration:none">WHATSAPP</a></div>
+  <p id="gInviteHint" style="margin-top:8px;font-size:14px"></p>
+  <ul id="gList"></ul>
+  <div id="gHostCtl">
+    <div class="grow" style="justify-content:center;align-items:center"><span style="color:#a89cc8">Jogadores na mesa:</span><select id="gTotal" class="gsel"></select></div>
+    <p id="gTotalHint" style="font-size:14px;margin-top:6px"></p>
+    <div class="grow" style="justify-content:center"><button class="gbtn red" id="gStartBtn">COMEÇAR PARTIDA</button></div>
+  </div>
+  <p id="gWait" class="hidden" style="margin-top:12px">Esperando o anfitrião começar a partida...</p>
+  <div class="gmsg" id="gLobbyMsg"></div>
+  <div class="grow" style="justify-content:center"><button class="gbtn ghost" id="gLeave">SAIR DA SALA</button></div>
+</div></div>
+
+<div id="gBack"></div>
+<div id="gStage">
+  <div id="gTop">
+    <div id="gPhase" class="panel"><div class="pi" id="gPI">🃏</div><div><div class="pn" id="gPN">—</div><div class="pt" id="gPT"></div></div></div>
+    <div id="gRound" class="panel"><div class="t1" style="font-size:11px;letter-spacing:3px;color:#8d87a0">RODADA</div><div class="tv" id="gRV">1</div></div>
+    <div id="gTimer" class="panel"><div class="tv" id="gTV">0</div><div class="tl">SEGUNDOS</div></div>
+  </div>
+  <button id="gExit">✕ SAIR DA PARTIDA</button>
+  <div id="gLeft">
+    <div id="gMe" class="panel"></div>
+    <div id="gKnown"></div>
+  </div>
+  <div id="gGrid"></div>
+  <div id="gPrompt"></div>
+  <div id="gAct"><div id="gHand"></div><div id="gBtns"></div></div>
+  <div id="gRight">
+    <div id="gLog" class="panel"></div>
+    <div id="gChatRow"><input id="gChat" maxlength="140" placeholder="Escreva para a mesa..." autocomplete="off"><button class="gbtn" id="gSend">➤</button></div>
+  </div>
+</div>
+<div id="gBanner"><div class="bt" id="gBT"></div><div class="bx" id="gBX"></div></div>
+<div id="gEndOv" class="gov hidden"><div class="gbox" id="gEnd">
+  <h2 id="gEndT">Fim</h2><p id="gEndX" style="font-size:20px"></p><div id="gEndList"></div>
+  <div class="grow" style="justify-content:center"><button class="gbtn red" id="gAgain">JOGAR DE NOVO</button><button class="gbtn ghost" id="gEndLeave">SAIR</button></div>
+  <p id="gEndWait" class="hidden" style="margin-top:8px">O anfitrião decide quando começar outra partida.</p>
+</div></div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+(() => {
+// ===================== BASE =====================
+const PREFIX = 'cadernonegro-v1-';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const rr = (a, b) => a + Math.random() * (b - a);
+const NET = { mode: null, peer: null, code: null, lobby: [], hostConn: null };
+let G = null;   // estado da partida (só no anfitrião)
+let V = null;   // o que EU vejo
+const myNick = () => ($('gNick').value.trim() || 'Jogador').slice(0, 14);
+try { $('gNick').value = localStorage.getItem('cn-nick') || ''; } catch (e) { }
+$('gNick').onchange = () => { try { localStorage.setItem('cn-nick', $('gNick').value.trim()); } catch (e) { } };
+const show = (id, on) => $(id).classList.toggle('hidden', !on);
+function send(conn, m) { try { if (conn && conn.open) conn.send(m); } catch (e) { console.warn(e); } }
+function gmsg(id, t) { $(id).textContent = t || ''; }
+function fitG() { const s = Math.min(innerWidth / 1440, innerHeight / 860); $('gStage').style.transform = `translate(-50%,-50%) scale(${s})`; }
+addEventListener('resize', fitG); fitG();
+
+const PHASES = {
+  cartas: { ico: '🃏', n: 'CARTAS', txt: 'Cada um joga 1 carta em segredo, ou passa.', dur: 45 },
+  noite: { ico: '🌙', n: 'NOITE', txt: 'A cidade dorme. O Escritor abre o caderno...', dur: 30 },
+  dia: { ico: '☀', n: 'DIA', txt: 'Conversem. Quem está com o caderno?', dur: 100 },
+  votacao: { ico: '⚖', n: 'VOTAÇÃO', txt: 'Votem em quem prender, ou se abstenham.', dur: 40 },
+  fim: { ico: '✝', n: 'FIM DE JOGO', txt: '', dur: 0 },
+};
+const GC = {
+  espiar: { n: 'Espiar', c: 0, icon: 'eye', ty: 'CARTA', txt: 'Descubra o <b>nome verdadeiro</b> de um jogador.', alvo: 'other' },
+  proteger: { n: 'Proteger', c: 0, icon: 'moon', ty: 'CARTA', txt: 'O jogador escolhido (pode ser você) <b>não morre</b> nesta noite.', alvo: 'any' },
+  disfarce: { n: 'Novo Nome', c: 0, icon: 'mask', ty: 'CARTA', txt: 'Seu nome verdadeiro <b>muda</b>. Quem sabia o antigo fica com um nome inútil.', alvo: null },
+  vigiar: { n: 'Vigiar', c: 0, icon: 'lens', ty: 'CARTA', txt: 'Descubra em <b>quem</b> um jogador usou carta nesta rodada.', alvo: 'other' },
+  investigar: { n: 'Investigar', c: 0, icon: 'folder', ty: 'CARTA', txt: 'Descubra se o jogador é <b>Escritor</b>. Ele fica sabendo que foi investigado.', alvo: 'other' },
+};
+const DECKW = [['espiar', 38], ['proteger', 20], ['disfarce', 14], ['vigiar', 16], ['investigar', 12]];
+function drawGC() { let r = Math.random() * 100; for (const [id, w] of DECKW) { if ((r -= w) < 0) return id; } return 'espiar'; }
+function gCardHTML(id, i, sel) {
+  const d = GC[id];
+  return `<div class="card ${id === 'investigar' ? 'rare' : ''} ${sel ? 'sel' : ''}" data-i="${i}" style="width:150px;height:205px">
+   <div class="cn" style="left:12px">${d.n}</div><div class="art" style="top:46px;height:74px">${iconSVG(d.icon)}</div>
+   <div class="ct" style="top:128px;font-size:13.5px">${d.txt}</div></div>`;
+}
+
+// ===================== ANFITRIÃO: PARTIDA =====================
+const BOTN = ['Yumi', 'Caio', 'Hana', 'Igor', 'Rin', 'Tomás', 'Iris', 'Hugo', 'Saori', 'Diego', 'Mei', 'Otávio'];
+function hostNewGame(humans, total) {
+  used.clear();
+  const players = humans.map(h => ({ id: h.id, nick: h.nick, conn: h.conn || null, human: true }));
+  const botNames = shuffle(BOTN.filter(n => !players.some(p => p.nick.toLowerCase() === n.toLowerCase())));
+  while (players.length < total) players.push({ id: 'b' + players.length, nick: botNames.pop() + ' 🤖', human: false, bot: true });
+  const nEsc = total >= 7 ? 2 : 1;
+  const order = shuffle(players.map((_, i) => i));
+  players.forEach((p, i) => Object.assign(p, { look: look(), alive: true, status: 'vivo', role: 'cidadao', real: newName(), knows: {}, hand: [drawGC(), drawGC()], play: null, vote: undefined, ready: false, pick: undefined, revealed: false, sus: {} }));
+  for (let k = 0; k < nEsc; k++) { const p = players[order[k]]; p.role = 'escritor'; p.hand.push('espiar'); }
+  G = { players, round: 1, phase: null, deadline: 0, log: [], seq: 0, prot: new Set(), banner: null, result: null, token: 0 };
+  const escs = players.filter(p => p.role === 'escritor');
+  addLog(`Uma nova partida começou com ${total} jogadores. ${nEsc === 1 ? 'Um deles tem' : 'Dois deles têm'} o caderno.`, 'big');
+  for (const p of players) addLog(`Seu nome verdadeiro é <b>${esc(p.real)}</b>. Só você sabe.`, 'pv', p.id);
+  if (nEsc > 1) for (const e of escs) addLog(`Seu parceiro Escritor é <b>${esc(escs.find(x => x !== e).nick)}</b>.`, 'pv', e.id);
+  setPhase('cartas');
+}
+const P = id => G.players.find(p => p.id === id);
+const alive = () => G.players.filter(p => p.alive);
+const escritores = () => G.players.filter(p => p.role === 'escritor');
+function addLog(txt, cls = 'pub', to = null) { G.log.push({ s: G.seq++, txt, cls, to }); if (G.log.length > 400) G.log.splice(0, 100); }
+function chatLog(p, txt) {
+  const night = G.phase === 'noite';
+  if (night && p.role !== 'escritor') return;
+  G.log.push({ s: G.seq++, txt: `<b>${esc(p.nick)}:</b> ${esc(txt)}`, cls: night ? 'ch es' : 'ch', to: night ? '#esc' : null });
+}
+function setPhase(ph) {
+  G.phase = ph; G.token++; G.deadline = Date.now() + PHASES[ph].dur * 1000;
+  for (const p of G.players) { p.ready = false; if (ph === 'cartas') { p.play = null; while (p.hand.length < 2) p.hand.push(drawGC()); } if (ph === 'votacao') p.vote = undefined; if (ph === 'noite') p.pick = undefined; }
+  scheduleBots(); broadcast();
+}
+function isDone(p) {
+  if (!p.alive) return true;
+  switch (G.phase) {
+    case 'cartas': return p.play !== null;
+    case 'noite': return p.role !== 'escritor' || p.pick !== undefined;
+    case 'dia': return p.ready;
+    case 'votacao': return p.vote !== undefined;
+  }
+  return true;
+}
+function maybeAdvance() { if (G && G.phase !== 'fim' && G.players.every(isDone)) advance(); else broadcast(); }
+function advance() {
+  if (!G || G.phase === 'fim') return;
+  if (G.phase === 'cartas') { resolveCards(); setPhase('noite'); }
+  else if (G.phase === 'noite') { resolveNight(); if (!checkWin()) setPhase('dia'); }
+  else if (G.phase === 'dia') setPhase('votacao');
+  else if (G.phase === 'votacao') { resolveVote(); if (!checkWin()) { G.round++; setPhase('cartas'); } }
+}
+setInterval(() => { if (G && G.phase !== 'fim' && Date.now() >= G.deadline) { for (const p of G.players) if (!isDone(p)) { if (G.phase === 'cartas') p.play = { card: null }; if (G.phase === 'noite') p.pick = 'none'; if (G.phase === 'votacao') p.vote = 'skip'; } advance(); } }, 400);
+
+function act(pid, a) {
+  const p = G && P(pid); if (!p) return;
+  if (a.t === 'chat') { const txt = String(a.txt || '').slice(0, 140).trim(); if (txt && p.alive && G.phase !== 'fim') { chatLog(p, txt); broadcast(); } return; }
+  if (!p.alive || G.phase === 'fim') return;
+  if (a.t === 'play' && G.phase === 'cartas' && p.play === null) {
+    if (a.i == null) { p.play = { card: null }; }
+    else {
+      const id = p.hand[a.i]; const d = GC[id]; if (!d) return;
+      let target = null;
+      if (d.alvo) { const t = P(a.target); if (!t || !t.alive) return; if (d.alvo === 'other' && t.id === p.id) return; target = t.id; }
+      p.hand.splice(a.i, 1); p.play = { card: id, target: target || p.id };
+    }
+  } else if (a.t === 'night' && G.phase === 'noite' && p.role === 'escritor') {
+    if (a.target) { const t = P(a.target); if (!t || !t.alive || t.role === 'escritor' || !knowsOf(p, t.id)) return; p.pick = t.id; } else p.pick = 'none';
+    for (const e of escritores()) if (e !== p && e.alive) addLog(`${esc(p.nick)} escolheu: ${a.target ? '<b>' + esc(P(a.target).nick) + '</b>' : 'ninguém'}.`, 'pv', e.id);
+  } else if (a.t === 'ready' && G.phase === 'dia') p.ready = true;
+  else if (a.t === 'vote' && G.phase === 'votacao') { if (a.target !== 'skip') { const t = P(a.target); if (!t || !t.alive || t === p) return; } p.vote = a.target; }
+  else return;
+  maybeAdvance();
+}
+function knowsOf(p, id) { if (p.knows[id]) return p.knows[id]; if (p.role === 'escritor') for (const e of escritores()) if (e.knows[id]) return e.knows[id]; return null; }
+
+function resolveCards() {
+  const plays = alive().filter(p => p.play && p.play.card);
+  const n = plays.length;
+  for (const p of plays.filter(p => p.play.card === 'disfarce')) { p.real = newName(); addLog(`Você trocou de identidade. Seu novo nome verdadeiro é <b>${esc(p.real)}</b>.`, 'pv', p.id); }
+  for (const p of plays) {
+    const t = P(p.play.target);
+    switch (p.play.card) {
+      case 'proteger': G.prot.add(t.id); addLog(`Você protegeu <b>${esc(t.nick)}</b> nesta noite.`, 'pv', p.id); break;
+      case 'espiar': p.knows[t.id] = t.real; addLog(`Você espiou <b>${esc(t.nick)}</b>. O nome verdadeiro é <b>${esc(t.real)}</b>.`, 'pv', p.id); break;
+      case 'investigar':
+        addLog(`Investigação: <b>${esc(t.nick)}</b> ${t.role === 'escritor' ? '<span style="color:#ff5a6a">É UM ESCRITOR!</span>' : 'não é Escritor.'}`, 'pv', p.id);
+        addLog('Alguém investigou você nesta rodada...', 'pv', t.id);
+        if (!p.human) p.sus[t.id] = t.role === 'escritor' ? 100 : -100;
+        break;
+      case 'vigiar': {
+        const tp = t.play;
+        addLog(tp && tp.card ? `Você vigiou <b>${esc(t.nick)}</b>: ele usou uma carta em <b>${esc(tp.target === t.id ? 'si mesmo' : P(tp.target).nick)}</b>.` : `Você vigiou <b>${esc(t.nick)}</b>: ele não usou carta.`, 'pv', p.id);
+        break;
+      }
+    }
+  }
+  addLog(`${n} ${n === 1 ? 'carta foi jogada' : 'cartas foram jogadas'} nas sombras.`);
+  // a partir da 3ª rodada o shinigami empresta os olhos aos Escritores: 1 nome por rodada
+  if (G.round >= 3) {
+    const e0 = escritores().find(e => e.alive);
+    const unk = alive().filter(p => p.role !== 'escritor' && (!e0 || knowsOf(e0, p.id) !== p.real));
+    if (e0 && unk.length) { const t = pick(unk); e0.knows[t.id] = t.real; for (const e of escritores()) addLog(`👁 Olhos de Gorrek: o nome verdadeiro de <b>${esc(t.nick)}</b> é <b>${esc(t.real)}</b>.`, 'pv', e.id); }
+  }
+}
+function resolveNight() {
+  const picks = escritores().filter(e => e.alive && e.pick && e.pick !== 'none');
+  const writer = picks[picks.length - 1];
+  let title = 'Amanheceu', text = 'A noite foi silenciosa. Ninguém morreu.';
+  if (writer) {
+    const t = P(writer.pick), name = knowsOf(writer, t.id);
+    for (const e of escritores()) addLog(`O caderno recebeu o nome <b>${esc(name)}</b>.`, 'pv', e.id);
+    if (name !== t.real) { for (const e of escritores()) addLog(`Nada aconteceu... <b>${esc(t.nick)}</b> não usa mais esse nome.`, 'pv', e.id); }
+    else if (G.prot.has(t.id)) { text = 'Alguém escapou da morte esta noite. Uma proteção funcionou.'; for (const e of escritores()) addLog(`<b>${esc(t.nick)}</b> estava protegido.`, 'pv', e.id); }
+    else { t.alive = false; t.status = 'morto'; t.revealed = true; title = 'Um corpo'; text = `${t.nick} morreu de ataque cardíaco durante a noite. Era ${t.role === 'escritor' ? 'Escritor' : 'Cidadão'}.`; }
+  }
+  addLog((title === 'Um corpo' ? '☠ ' : '') + esc(text), title === 'Um corpo' ? 'big' : 'pub');
+  G.prot.clear(); G.banner = { id: G.seq, t: title, x: text };
+}
+function resolveVote() {
+  const tally = {}; let skip = 0;
+  for (const p of alive()) { if (p.vote === 'skip' || p.vote === undefined) skip++; else tally[p.vote] = (tally[p.vote] || 0) + 1; }
+  const top = Object.entries(tally).sort((a, b) => b[1] - a[1]);
+  if (top.length && top[0][1] >= 2 && top[0][1] > skip && (top.length < 2 || top[0][1] > top[1][1])) {
+    const t = P(top[0][0]); t.alive = false; t.status = 'preso'; t.revealed = true;
+    const x = `${t.nick} foi preso com ${top[0][1]} votos. Era ${t.role === 'escritor' ? 'ESCRITOR!' : 'Cidadão inocente.'}`;
+    addLog('⚖ ' + esc(x), 'big'); G.banner = { id: G.seq, t: t.role === 'escritor' ? 'Culpado!' : 'Inocente...', x };
+  } else { addLog('⚖ A cidade não chegou a um acordo. Ninguém foi preso.'); G.banner = { id: G.seq, t: 'Sem acordo', x: 'Ninguém foi preso hoje.' }; }
+}
+function checkWin() {
+  const e = alive().filter(p => p.role === 'escritor').length, o = alive().length - e;
+  const timeUp = G.phase === 'votacao' && G.round >= 12;
+  if (e && e < o && !timeUp) return false;
+  G.phase = 'fim'; G.token++;
+  G.result = e && e < o ? { w: 'cid', t: 'Os Cidadãos venceram', x: 'Doze dias se passaram e o caderno perdeu a força. A cidade sobreviveu.' } : e === 0 ?{ w: 'cid', t: 'Os Cidadãos venceram', x: 'Todos os Escritores foram presos. O caderno virou só um caderno.' }
+    : { w: 'esc', t: 'O caderno venceu', x: 'Restaram poucos para resistir. A cidade agora pertence a quem escreve.' };
+  addLog(G.result.t, 'big'); broadcast(); return true;
+}
+
+// ===================== BOTS =====================
+const BOT_LINES = { start: ['Eu sou só um cidadão, juro.', 'Alguém aí sabe de alguma coisa?', 'Fiquem de olho em quem fala pouco.', 'Ontem eu protegi alguém, talvez tenha salvo vidas.', 'Hm...'], accuse: n => pick([`Acho que é ${n}.`, `${n} está muito quieto...`, `Eu votaria em ${n}.`, `Confio pouco em ${n}.`]) };
+function scheduleBots() {
+  const tok = G.token;
+  for (const b of G.players.filter(p => p.bot && p.alive)) {
+    const delay = (G.phase === 'dia' ? rr(6, 18) : rr(1.5, 7)) * 1000;
+    setTimeout(() => { if (G && G.token === tok && b.alive) botAct(b); }, delay);
+    if (G.phase === 'dia' && Math.random() < .5) setTimeout(() => { if (G && G.token === tok && b.alive) { const sus = topSus(b); chatLog(b, sus && Math.random() < .7 ? BOT_LINES.accuse(sus.nick) : pick(BOT_LINES.start)); broadcast(); } }, rr(2, 10) * 1000);
+  }
+}
+function topSus(b) { const o = alive().filter(p => p !== b && !(b.role === 'escritor' && p.role === 'escritor')); if (!o.length) return null; if (b.role === 'escritor') return pick(o); const s = o.slice().sort((x, y) => (b.sus[y.id] || 0) - (b.sus[x.id] || 0)); return (b.sus[s[0].id] || 0) > 0 ? s[0] : pick(o); }
+function botAct(b) {
+  const others = alive().filter(p => p !== b);
+  if (G.phase === 'cartas') {
+    let i = null, target = null;
+    const idxOf = id => b.hand.indexOf(id);
+    if (b.role === 'escritor') {
+      const unknown = others.filter(p => p.role !== 'escritor' && !knowsOf(b, p.id));
+      if (idxOf('espiar') >= 0 && unknown.length) { i = idxOf('espiar'); target = pick(unknown).id; }
+      else if (idxOf('disfarce') >= 0 && Math.random() < .5) i = idxOf('disfarce');
+      else if (idxOf('proteger') >= 0) { i = idxOf('proteger'); target = b.id; }
+    } else {
+      const unInv = others.filter(p => b.sus[p.id] === undefined);
+      if (idxOf('investigar') >= 0 && unInv.length) { i = idxOf('investigar'); target = pick(unInv).id; }
+      else if (idxOf('proteger') >= 0) { i = idxOf('proteger'); target = Math.random() < .5 ? b.id : pick(others).id; }
+      else if (idxOf('disfarce') >= 0 && Math.random() < .6) i = idxOf('disfarce');
+      else if (b.hand.length && Math.random() < .7) { i = rnd(0, b.hand.length - 1); const d = GC[b.hand[i]]; if (d.alvo) target = (d.alvo === 'any' ? pick([...others, b]) : pick(others)).id; }
+    }
+    if (i !== null && GC[b.hand[i]].alvo && !target) i = null;
+    act(b.id, { t: 'play', i, target });
+  } else if (G.phase === 'noite') {
+    if (b.role !== 'escritor') return;
+    const ks = others.filter(p => p.role !== 'escritor' && knowsOf(b, p.id));
+    act(b.id, { t: 'night', target: ks.length ? pick(ks).id : null });
+  } else if (G.phase === 'dia') act(b.id, { t: 'ready' });
+  else if (G.phase === 'votacao') {
+    const known = b.role !== 'escritor' && others.find(p => (b.sus[p.id] || 0) >= 100);
+    if (known) return act(b.id, { t: 'vote', target: known.id });
+    const tally = {}; for (const p of alive()) if (p.vote && p.vote !== 'skip') tally[p.vote] = (tally[p.vote] || 0) + 1;
+    const lead = Object.entries(tally).sort((x, y) => y[1] - x[1])[0];
+    const leadOk = lead && lead[0] !== b.id && !(b.role === 'escritor' && P(lead[0]).role === 'escritor') && (b.sus[lead[0]] || 0) > -100;
+    const r = Math.random();
+    if (leadOk && r < .6) act(b.id, { t: 'vote', target: lead[0] });
+    else if (r < .8) { const s = topSus(b); act(b.id, { t: 'vote', target: s && (b.sus[s.id] || 0) > -100 ? s.id : 'skip' }); }
+    else act(b.id, { t: 'vote', target: 'skip' });
+  }
+}
+
+// ===================== VISÃO DE CADA JOGADOR =====================
+function viewFor(pid) {
+  const p = P(pid), all = G.phase === 'fim' || !p.alive, isEsc = p.role === 'escritor';
+  const tally = {}; if (G.phase === 'votacao') for (const q of alive()) if (q.vote && q.vote !== 'skip') tally[q.vote] = (tally[q.vote] || 0) + 1;
+  return {
+    t: 'view', phase: G.phase, round: G.round, left: Math.max(0, G.deadline - Date.now()), banner: G.banner, result: G.result, host: NET.mode !== 'client',
+    me: { id: p.id, role: p.role, real: p.real, hand: p.hand, play: p.play, vote: p.vote, pick: p.pick, ready: p.ready, alive: p.alive },
+    players: G.players.map(q => ({
+      id: q.id, nick: q.nick, look: q.look, alive: q.alive, status: q.status, bot: !!q.bot,
+      role: (q.revealed || all || q.id === p.id || (isEsc && q.role === 'escritor')) ? q.role : null,
+      known: q.id === p.id || all ? q.real : (knowsOf(p, q.id) || null),
+      done: G.phase !== 'fim' && q.alive && isDone(q) && !(G.phase === 'noite'), votes: tally[q.id] || 0,
+    })),
+    log: G.log.filter(l => !l.to || l.to === pid || (l.to === '#esc' && (isEsc || all))).slice(-80),
+  };
+}
+function broadcast() {
+  if (!G) return;
+  for (const p of G.players) {
+    if (!p.human) continue;
+    if (p.id === 'h') renderView(viewFor('h'));
+    else send(p.conn, viewFor(p.id));
+  }
+}
+setInterval(() => { if (G && NET.mode !== 'client') broadcast(); }, 3000);
+
+// ===================== MINHA TELA =====================
+let selCard = -1, lastBanner = null, lastLogLen = 0, myAct = null;
+function sendAct(a) { if (NET.mode === 'client') send(NET.hostConn, { t: 'act', a }); else act('h', a); }
+function renderView(v) {
+  V = v; V._recv = Date.now();
+  $('gBack').classList.add('on'); $('gStage').classList.add('on'); show('gLobbyOv', false); show('gStartOv', false);
+  $('gBack').classList.toggle('night', v.phase === 'noite');
+  const ph = PHASES[v.phase]; $('gPI').textContent = ph.ico; $('gPN').textContent = ph.n; $('gPT').textContent = ph.txt; $('gRV').textContent = v.round;
+  const me = v.me, mp = v.players.find(p => p.id === me.id);
+  // ficha
+  const isEsc = me.role === 'escritor';
+  const partners = v.players.filter(p => p.id !== me.id && p.role === 'escritor' && isEsc);
+  $('gMe').innerHTML = `<div style="font-size:11px;letter-spacing:3px;color:#8d87a0">SEU PAPEL</div>
+    <div class="rl ${isEsc ? 'esc' : 'cid'}">${isEsc ? 'ESCRITOR' : 'CIDADÃO'}</div>
+    <div class="rd">${isEsc ? 'Você tem o caderno. À noite, escreva o nome de quem você conhece. Não seja preso.' + (partners.length ? `<br>Parceiro: <b style="color:#ff8a9a">${esc(partners[0].nick)}</b>` : '') : 'Descubra quem tem o caderno e vote para prendê-lo. Proteja seu nome.'}</div>
+    <div class="mnl">SEU NOME VERDADEIRO</div><div class="myname">${esc(me.real)}</div>
+    ${me.alive ? '' : '<div style="margin-top:8px;color:#ff6b7a;font-weight:700">Você está fora. Agora você vê tudo.</div>'}`;
+  const known = v.players.filter(p => p.id !== me.id && p.known);
+  $('gKnown').innerHTML = `<h4>Nomes que você sabe</h4>` + (known.length ? known.map(p => `<div class="kn">${esc(p.known)} <small>(${esc(p.nick)})</small></div>`).join('') : '<div class="kn" style="opacity:.4">...</div>');
+  renderGrid(); renderActions();
+  // log
+  const lg = $('gLog'); const atBottom = lg.scrollTop + lg.clientHeight >= lg.scrollHeight - 30;
+  lg.innerHTML = v.log.map(l => `<div class="${l.cls}">${l.to && l.cls === 'pv' ? '🔒 ' : ''}${l.txt}</div>`).join('');
+  if (atBottom || v.log.length !== lastLogLen) lg.scrollTop = lg.scrollHeight;
+  if (v.log.length !== lastLogLen && lastLogLen) Snd.hover(); lastLogLen = v.log.length;
+  $('gChat').placeholder = !me.alive ? 'Você está fora da partida.' : v.phase === 'noite' ? (isEsc ? 'Chat secreto dos Escritores...' : 'Silêncio... a cidade dorme.') : 'Escreva para a mesa...';
+  $('gChat').disabled = !me.alive || (v.phase === 'noite' && !isEsc) || v.phase === 'fim';
+  // banner
+  if (v.banner && v.banner.id !== lastBanner) { if (lastBanner !== null || v.round > 1) showBanner(v.banner); lastBanner = v.banner.id; }
+  // fim
+  if (v.phase === 'fim' && v.result) {
+    $('gEndT').textContent = v.result.t; $('gEndT').style.color = v.result.w === 'esc' ? '#ff4a5e' : '#8fd0ff';
+    const won = (v.result.w === 'esc') === isEsc;
+    $('gEndX').textContent = (won ? 'VOCÊ VENCEU! ' : 'Você perdeu. ') + v.result.x;
+    $('gEndList').innerHTML = v.players.map(p => `<span class="${p.role === 'escritor' ? 'esc' : ''}">${esc(p.nick)} · ${p.role === 'escritor' ? 'Escritor' : 'Cidadão'} · ${esc(p.known)}</span>`).join('');
+    show('gAgain', v.host); show('gEndWait', !v.host); show('gEndOv', true);
+    won ? Snd.good() : (Snd.heart(), Snd.laugh());
+  } else show('gEndOv', false);
+}
+function showBanner(b) { $('gBT').textContent = b.t; $('gBX').textContent = b.x; $('gBanner').classList.add('on'); /ataque|preso/.test(b.x) && Snd.heart(); setTimeout(() => $('gBanner').classList.remove('on'), 3200); }
+function needTarget() {
+  const v = V, me = v.me;
+  if (v.phase === 'cartas' && me.alive && me.play === null && selCard >= 0) return GC[me.hand[selCard]].alvo;
+  if (v.phase === 'noite' && me.alive && me.role === 'escritor' && me.pick === undefined) return 'night';
+  if (v.phase === 'votacao' && me.alive && me.vote === undefined) return 'vote';
+  return null;
+}
+function renderGrid() {
+  const v = V, me = v.me, need = needTarget();
+  $('gGrid').innerHTML = v.players.map(p => {
+    let tg = false;
+    if (need && p.alive) {
+      if (need === 'any') tg = true;
+      else if (need === 'other' || need === 'vote') tg = p.id !== me.id;
+      else if (need === 'night') tg = p.id !== me.id && p.role !== 'escritor' && !!p.known;
+    }
+    const picked = (v.phase === 'votacao' && me.vote === p.id) || (v.phase === 'noite' && me.pick === p.id) || (me.play && me.play.target === p.id && v.phase === 'cartas' && me.play.card);
+    return `<div class="gp ${p.id === me.id ? 'me' : ''} ${p.alive ? '' : 'dead'} ${tg ? 'tg' : ''} ${picked ? 'picked' : ''}" data-id="${p.id}" data-st="${p.status === 'preso' ? '⛓ PRESO' : '✝ MORTO'}">
+      <div class="gpp">${portrait(p.look, false)}</div>
+      ${p.role ? `<div class="grl ${p.role === 'escritor' ? 'esc' : 'cid'}">${p.role === 'escritor' ? 'ESCRITOR' : 'CIDADÃO'}</div>` : ''}
+      ${p.done ? '<div class="gdone">✓</div>' : ''}
+      ${p.votes ? `<div class="gvotes">${p.votes}</div>` : ''}
+      <div class="gnk">${esc(p.nick)}</div>
+      <div class="grn ${p.known ? '' : 'unk'}">${p.known ? esc(p.known) : 'NOME ???'}</div>
+      ${p.id === me.id ? '<div class="gyou">VOCÊ</div>' : ''}</div>`;
+  }).join('');
+}
+function renderActions() {
+  const v = V, me = v.me; let prompt = '', btns = '', hand = '';
+  if (!me.alive || v.phase === 'fim') prompt = me.alive ? '' : 'Você está fora. Assista e veja os papéis de todos.';
+  else if (v.phase === 'cartas') {
+    if (me.play === null) {
+      hand = me.hand.map((id, i) => gCardHTML(id, i, i === selCard)).join('');
+      prompt = selCard >= 0 ? (GC[me.hand[selCard]].alvo ? 'Agora clique em um jogador.' : 'Confirme a carta.') : 'Escolha uma carta da sua mão, ou passe.';
+      btns = (selCard >= 0 && !GC[me.hand[selCard]].alvo ? '<button class="gbtn red" data-a="confirm">USAR CARTA</button>' : '') + '<button class="gbtn ghost" data-a="pass">PASSAR</button>';
+    } else { prompt = me.play.card ? `Você jogou ${GC[me.play.card].n}. Esperando os outros...` : 'Você passou. Esperando os outros...'; hand = me.hand.map((id, i) => gCardHTML(id, i)).join(''); }
+  } else if (v.phase === 'noite') {
+    if (me.role === 'escritor') {
+      if (me.pick === undefined) { prompt = 'Clique em alguém cujo nome você sabe para escrever no caderno.'; btns = '<button class="gbtn ghost" data-a="nokill">NÃO ESCREVER</button>'; }
+      else prompt = me.pick === 'none' ? 'Você não escreveu nada esta noite.' : 'O nome está escrito. Agora é esperar o amanhecer...';
+    } else prompt = 'Você dorme... e torce para que ninguém saiba o seu nome.';
+  } else if (v.phase === 'dia') {
+    prompt = me.ready ? 'Esperando os outros terminarem de conversar...' : 'Conversem pelo chat. Quando quiser votar, clique em PRONTO.';
+    if (!me.ready) btns = '<button class="gbtn green" data-a="ready">PRONTO PARA VOTAR</button>';
+  } else if (v.phase === 'votacao') {
+    if (me.vote === undefined) { prompt = 'Clique em quem você quer prender.'; btns = '<button class="gbtn ghost" data-a="skip">ME ABSTER</button>'; }
+    else prompt = me.vote === 'skip' ? 'Você se absteve.' : `Você votou em ${esc(v.players.find(p => p.id === me.vote).nick)}.`;
+  }
+  $('gPrompt').innerHTML = prompt; $('gHand').innerHTML = hand; $('gBtns').innerHTML = btns;
+}
+$('gHand').addEventListener('click', e => {
+  const c = e.target.closest('.card'); if (!c || !V || V.phase !== 'cartas' || V.me.play !== null || !V.me.alive) return;
+  const i = +c.dataset.i; selCard = selCard === i ? -1 : i; Snd.card(); renderGrid(); renderActions();
+});
+$('gGrid').addEventListener('click', e => {
+  const el = e.target.closest('.gp.tg'); if (!el) return; const id = el.dataset.id; const need = needTarget();
+  if (need === 'night') { sendAct({ t: 'night', target: id }); Snd.write(); }
+  else if (need === 'vote') { sendAct({ t: 'vote', target: id }); Snd.card(); }
+  else if (need) { sendAct({ t: 'play', i: selCard, target: id }); selCard = -1; Snd.card(); }
+});
+$('gBtns').addEventListener('click', e => {
+  const a = e.target.dataset.a; if (!a) return; Snd.card();
+  if (a === 'pass') { selCard = -1; sendAct({ t: 'play', i: null }); }
+  if (a === 'confirm') { sendAct({ t: 'play', i: selCard }); selCard = -1; }
+  if (a === 'nokill') sendAct({ t: 'night', target: null });
+  if (a === 'ready') sendAct({ t: 'ready' });
+  if (a === 'skip') sendAct({ t: 'vote', target: 'skip' });
+});
+function sendChat() { const t = $('gChat').value.trim(); if (!t) return; $('gChat').value = ''; sendAct({ t: 'chat', txt: t }); }
+$('gSend').onclick = sendChat; $('gChat').onkeydown = e => { if (e.key === 'Enter') sendChat(); };
+setInterval(() => { if (V && V.phase !== 'fim') { const s = Math.max(0, Math.ceil((V.left - (Date.now() - V._recv)) / 1000)); $('gTV').textContent = s; $('gTV').style.color = s <= 10 ? '#ff5a6a' : '#fff'; } else $('gTV').textContent = '—'; }, 250);
+
+// ===================== SALAS (PeerJS) =====================
+function genCode() { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return Array.from({ length: 5 }, () => a[Math.floor(Math.random() * a.length)]).join(''); }
+function noNet(id) { if (typeof Peer === 'undefined') { gmsg(id, 'Não deu para carregar o módulo online. Você está sem internet?'); return true; } return false; }
+function closeNet() { try { NET.peer && NET.peer.destroy(); } catch (e) { } Object.assign(NET, { mode: null, peer: null, code: null, lobby: [], hostConn: null }); G = null; V = null; lastBanner = null; lastLogLen = 0; selCard = -1; }
+function inviteLink(code) { return location.protocol.startsWith('http') && !/localhost|127\.0\.0\.1/.test(location.hostname) ? `${location.origin}${location.pathname}?sala=${code}` : null; }
+function showLobby(host) {
+  show('gStartOv', false); show('gLobbyOv', true); $('gCode').textContent = NET.code || 'BOTS';
+  const link = NET.code && inviteLink(NET.code);
+  show('gInvite', !!link);
+  $('gInviteHint').innerHTML = !NET.code ? '' : link ? 'Mande o link ou o código para os amigos.' : `Passe o código <b>${NET.code}</b> para os amigos. Eles abrem o jogo, clicam em <b>Jogar com amigos</b> e digitam o código.`;
+  if (link) { $('gLink').value = link; $('gZap').href = 'https://wa.me/?text=' + encodeURIComponent(`🖋 Vem jogar Caderno Negro comigo! Sala ${NET.code}: ${link}`); }
+  show('gHostCtl', host); show('gWait', !host);
+}
+function lobbyNames() { return [{ nick: myNick() + ' (anfitrião)' }, ...NET.lobby]; }
+function updateLobby() {
+  const names = lobbyNames(); const total = +$('gTotal').value || 6;
+  const min = Math.max(4, names.length);
+  $('gTotal').innerHTML = Array.from({ length: 11 - min }, (_, k) => min + k).map(n => `<option value="${n}">${n}</option>`).join('');
+  $('gTotal').value = Math.max(min, Math.min(10, total));
+  const bots = +$('gTotal').value - names.length;
+  $('gTotalHint').textContent = `${names.length} ${names.length === 1 ? 'pessoa' : 'pessoas'}${bots ? ` + ${bots} bot${bots > 1 ? 's' : ''}` : ''} · ${+$('gTotal').value >= 7 ? '2 Escritores' : '1 Escritor'}`;
+  $('gList').innerHTML = names.map(n => `<li>${esc(n.nick)}</li>`).join('') + Array.from({ length: bots }, () => '<li class="bot">🤖 bot</li>').join('');
+  $('gStartBtn').disabled = names.length > 10;
+  NET.lobby.forEach(l => send(l.conn, { t: 'lobby', code: NET.code, names: names.map(n => n.nick), bots }));
+}
+$('gTotal').onchange = updateLobby;
+function createRoom(tries = 0) {
+  if (noNet('gMsg')) return; closeNet(); Snd.init();
+  NET.mode = 'host'; NET.code = genCode(); gmsg('gMsg', 'Criando sala...');
+  const peer = new Peer(PREFIX + NET.code, { debug: 0 }); NET.peer = peer;
+  peer.on('open', () => { gmsg('gMsg', ''); showLobby(true); updateLobby(); });
+  peer.on('connection', conn => { conn.on('data', d => hostGet(conn, d)); conn.on('close', () => hostLost(conn)); });
+  peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) { } });
+  peer.on('error', e => { if (e.type === 'unavailable-id' && tries < 6) return createRoom(tries + 1); gmsg('gMsg', 'Erro de conexão: ' + e.type); gmsg('gLobbyMsg', 'Erro de conexão: ' + e.type); });
+}
+function hostGet(conn, d) {
+  if (!d || typeof d !== 'object') return;
+  if (d.t === 'hi') {
+    if (G && G.phase !== 'fim') { send(conn, { t: 'err', msg: 'A partida já começou. Espere ela acabar.' }); setTimeout(() => conn.close(), 500); return; }
+    if (NET.lobby.length >= 9) { send(conn, { t: 'err', msg: 'A sala está cheia (10 jogadores).' }); setTimeout(() => conn.close(), 500); return; }
+    let nick = String(d.nick || 'Jogador').slice(0, 14).trim() || 'Jogador'; const usedN = new Set([myNick().toLowerCase(), ...NET.lobby.map(l => l.nick.toLowerCase())]);
+    let base = nick, k = 2; while (usedN.has(nick.toLowerCase())) nick = `${base} ${k++}`;
+    if (!NET.lobby.find(l => l.conn === conn)) NET.lobby.push({ conn, nick, id: 'c' + (UID++) });
+    if (G) G = null;
+    show('gEndOv', false); showLobby(true); updateLobby(); Snd.reveal(); return;
+  }
+  if (d.t === 'act' && G) { const p = G.players.find(p => p.conn === conn); if (p) act(p.id, d.a || {}); }
+}
+function hostLost(conn) {
+  const l = NET.lobby.find(l => l.conn === conn); if (!l) return;
+  NET.lobby = NET.lobby.filter(x => x !== l);
+  if (G) { const p = G.players.find(p => p.conn === conn); if (p) { p.human = false; p.bot = true; p.conn = null; addLog(`${esc(p.nick)} caiu da partida. Um bot assumiu o lugar.`); if (G.phase !== 'fim') { botAct(p); } broadcast(); } }
+  else updateLobby();
+}
+function joinRoom() {
+  if (noNet('gMsg')) return;
+  const code = $('gCodeIn').value.trim().toUpperCase(); if (code.length !== 5) { gmsg('gMsg', 'O código tem 5 letras.'); return; }
+  closeNet(); Snd.init(); NET.mode = 'client'; NET.code = code; gmsg('gMsg', 'Conectando...');
+  const peer = new Peer({ debug: 0 }); NET.peer = peer;
+  const to = setTimeout(() => gmsg('gMsg', 'Não encontrei essa sala. Confira o código.'), 9000);
+  peer.on('open', () => {
+    const conn = peer.connect(PREFIX + code, { serialization: 'json', reliable: true }); NET.hostConn = conn;
+    conn.on('open', () => { clearTimeout(to); gmsg('gMsg', ''); send(conn, { t: 'hi', nick: myNick() }); showLobby(false); $('gList').innerHTML = '<li>conectando...</li>'; });
+    conn.on('data', d => {
+      if (!d) return;
+      if (d.t === 'lobby') { NET.code = d.code; show('gEndOv', false); $('gBack').classList.remove('on'); $('gStage').classList.remove('on'); showLobby(false); $('gList').innerHTML = d.names.map(n => `<li>${esc(n)}</li>`).join('') + Array.from({ length: d.bots }, () => '<li class="bot">🤖 bot</li>').join(''); }
+      if (d.t === 'view') renderView(d);
+      if (d.t === 'err') { gmsg('gMsg', d.msg); leaveGroup(true); }
+    });
+    conn.on('close', () => { if (NET.mode === 'client') { leaveGroup(true); gmsg('gMsg', 'A conexão com o anfitrião caiu.'); } });
+  });
+  peer.on('error', e => { clearTimeout(to); gmsg('gMsg', e.type === 'peer-unavailable' ? 'Não encontrei essa sala. Confira o código.' : 'Erro de conexão: ' + e.type); });
+}
+function leaveGroup(toStart) {
+  closeNet(); $('gBack').classList.remove('on'); $('gStage').classList.remove('on');
+  ['gLobbyOv', 'gEndOv'].forEach(id => show(id, false)); show('gStartOv', !!toStart); if (!toStart) show('title', true);
+}
+
+// ===================== BOTÕES =====================
+$('groupBtn').onclick = () => { Snd.init(); show('title', false); show('gStartOv', true); setTimeout(() => $('gNick').focus(), 50); };
+$('gBackTitle').onclick = () => { show('gStartOv', false); show('title', true); };
+$('gCreate').onclick = () => createRoom();
+$('gJoin').onclick = joinRoom;
+$('gCodeIn').onkeydown = e => { if (e.key === 'Enter') joinRoom(); };
+$('gBots').onclick = () => { closeNet(); Snd.init(); NET.mode = 'local'; NET.code = null; showLobby(true); updateLobby(); };
+$('gStartBtn').onclick = () => { hostNewGame([{ id: 'h', nick: myNick() }, ...NET.lobby], +$('gTotal').value); };
+$('gAgain').onclick = () => { if (NET.mode === 'local') { hostNewGame([{ id: 'h', nick: myNick() }], G.players.length); return; } G = null; show('gEndOv', false); $('gBack').classList.remove('on'); $('gStage').classList.remove('on'); showLobby(true); updateLobby(); };
+$('gLeave').onclick = $('gEndLeave').onclick = () => leaveGroup(false);
+$('gExit').onclick = () => { if (confirm('Sair da partida?')) leaveGroup(false); };
+$('gCopy').onclick = () => { navigator.clipboard && navigator.clipboard.writeText($('gLink').value); $('gCopy').textContent = 'COPIADO!'; setTimeout(() => $('gCopy').textContent = 'COPIAR', 1500); };
+const qs = new URLSearchParams(location.search).get('sala');
+if (qs) { show('title', false); show('gStartOv', true); $('gCodeIn').value = qs.toUpperCase().slice(0, 5); gmsg('gMsg', 'Digite seu apelido e clique em ENTRAR.'); }
+window.__G = () => G; window.__NET = NET;
+})();
+</script>
+</body>
+</html>
